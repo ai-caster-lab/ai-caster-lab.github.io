@@ -1,5 +1,6 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
 import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK } from './config.js';
+import { POSITIONS } from './characters.js';
 import * as store from './store.js';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
@@ -220,8 +221,11 @@ const screens = {
         const { no, tier } = await store.claimFigure(S.id);
         const team = FOCUS_TEAMS.includes(S.team) ? S.team : 't1';
         const color = TEAMS[team].figure.main.slice(1);
-        const url = `figure.html?open=1#team=${team}&tier=${tier}&no=${no}&color=${color}`;
-        localStorage.setItem(DONE_KEY, `figure.html#team=${team}&tier=${tier}&no=${no}&color=${color}`);
+        // 레전더리는 팀 세트, 노멀·레어는 다섯 포지션 중 하나를 무작위로
+        const pos = tier === 'legendary' ? 'set' : POSITIONS[Math.floor(Math.random() * POSITIONS.length)];
+        const hash = `team=${team}&tier=${tier}&pos=${pos}&no=${no}&color=${color}`;
+        const url = `figure.html?open=1#${hash}`;
+        localStorage.setItem(DONE_KEY, `figure.html#${hash}`);
         location.href = url;
       } catch (err) {
         console.warn(err);

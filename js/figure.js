@@ -1,20 +1,21 @@
 // 나만의 피규어: 캡슐 개봉 → 등급 공개 → 손으로 돌리기(놓으면 제자리로)·확대·점프 → 도색 → 저장
-// 지금 피규어는 three.js 도형으로 만든 임시 모델이다. 실제 서비스에서는 Meshy로 변환한 GLB를 불러온다.
+// 피규어는 포지션별 10종 + 팀 세트 2종(js/characters.js). 노멀·레어는 포지션 단품, 레전더리는 팀 세트다.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { TEAMS, TOTAL } from './config.js';
+import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js';
 
 const TIERS = [
   { key: 'legendary', label: 'LEGENDARY', p: 0.10 },
   { key: 'rare', label: 'RARE', p: 0.30 },
   { key: 'normal', label: 'NORMAL', p: 0.60 },
 ];
-const PIVOT_Y = 1.25; // 피규어 몸 중심. 이 점을 기준으로 돌려야 위·아래를 자연스럽게 볼 수 있다
+let PIVOT_Y = 1.25; // 피규어 몸 중심. 이 점을 기준으로 돌려야 위·아래를 자연스럽게 볼 수 있다 (팀 세트는 더 낮다)
 
 // ---------- 상태 (URL 해시에 저장해 '내 링크'로 다시 열 수 있게 함) ----------
 // figure.html?open=1#... 은 설문 직후: 등급·번호는 정해져 있고 캡슐 개봉 연출만 남은 상태
-const state = { team: 't1', tier: null, color: null, no: null };
+const state = { team: 't1', tier: null, color: null, no: null, pos: null };
 const fromLink = readHash();
 const openFresh = new URLSearchParams(location.search).get('open') === '1';
 
@@ -25,10 +26,12 @@ function readHash() {
   state.tier = TIERS.some(t => t.key === h.get('tier')) ? h.get('tier') : 'normal';
   state.color = /^[0-9a-f]{6}$/i.test(h.get('color') || '') ? '#' + h.get('color') : null;
   state.no = Math.max(1, parseInt(h.get('no'), 10) || 1);
+  const pos = h.get('pos');
+  state.pos = pos === 'set' || POSITIONS.includes(pos) ? pos : (state.tier === 'legendary' ? 'set' : 'mid');
   return true;
 }
 function writeHash() {
-  const h = new URLSearchParams({ team: state.team, tier: state.tier, color: state.color.slice(1), no: state.no });
+  const h = new URLSearchParams({ team: state.team, tier: state.tier, pos: state.pos, color: state.color.slice(1), no: state.no });
   history.replaceState(null, '', location.pathname + '#' + h.toString());
 }
 function rollTier() {
@@ -37,6 +40,10 @@ function rollTier() {
   return 'normal';
 }
 const fig = () => TEAMS[state.team].figure;
+const isSet = () => state.pos === 'set';
+const figTitle = () => isSet() ? `${TEAMS[state.team].name} 팀 세트 (5인)` : `${POSITION_LABEL[state.pos]} · ${ROSTER[state.team][state.pos].name}`;
+// 등급 기준: 노멀·레어 = 포지션 단품(무작위), 레전더리 = 팀 세트
+const pickPos = tier => tier === 'legendary' ? 'set' : POSITIONS[Math.floor(Math.random() * POSITIONS.length)];
 const firstEdition = () => state.no > 0 && state.no <= TOTAL; // 모집 목표 인원 안이면 초판
 
 // ---------- 렌더러·장면 ----------
@@ -88,31 +95,38 @@ const mat = {
   shine: new THREE.MeshBasicMaterial({ name: 'shine', color: '#ffffff' }),
 };
 
+// 등급 기준표 (README 참고)
+//   노멀: 무광 비닐 · 검정 받침대 · 효과 없음
+//   레어: 유광 코팅 + 금속 장식 · 파란 발광 테두리 · 파란 반짝이
+//   레전더리: 크롬 금속 + 무지개빛 · 금장식 2단 받침대 · 금빛 후광 고리 · 은은한 빛기둥 · 금빛 입자 · 팀 세트
 function applyTier() {
   const armor = [mat.main, mat.cape, mat.dark];
-  for (const m of armor) { m.metalness = 0.05; m.roughness = 0.6; m.clearcoat = 0; m.iridescence = 0; }
-  mat.accent.metalness = 0.6; mat.accent.roughness = 0.4; mat.accent.iridescence = 0;
+  for (const m of armor) { m.metalness = 0.0; m.roughness = 0.75; m.clearcoat = 0; m.iridescence = 0; }
+  mat.accent.metalness = 0.3; mat.accent.roughness = 0.55; mat.accent.iridescence = 0;
   if (state.tier === 'rare') {
-    for (const m of armor) { m.roughness = 0.35; m.clearcoat = 1; m.clearcoatRoughness = 0.06; }
-    mat.accent.metalness = 0.9; mat.accent.roughness = 0.22;
+    for (const m of armor) { m.roughness = 0.3; m.clearcoat = 1; m.clearcoatRoughness = 0.05; }
+    mat.accent.metalness = 0.95; mat.accent.roughness = 0.2;
   }
   if (state.tier === 'legendary') {
     for (const m of [mat.main, mat.cape]) {
-      m.metalness = 0.7; m.roughness = 0.18; m.clearcoat = 1; m.clearcoatRoughness = 0.03;
+      m.metalness = 0.75; m.roughness = 0.15; m.clearcoat = 1; m.clearcoatRoughness = 0.02;
       m.iridescence = 1; m.iridescenceIOR = 1.7; m.iridescenceThicknessRange = [180, 760];
     }
-    mat.dark.roughness = 0.25; mat.dark.clearcoat = 1;
-    mat.accent.metalness = 1; mat.accent.roughness = 0.12;
+    mat.dark.metalness = 0.5; mat.dark.roughness = 0.2; mat.dark.clearcoat = 1;
+    mat.accent.metalness = 1; mat.accent.roughness = 0.08;
     mat.accent.iridescence = 0.6; mat.accent.iridescenceIOR = 1.5;
   }
   for (const m of Object.values(mat)) m.needsUpdate = true;
+  rareRing.visible = state.tier === 'rare';
+  legendTier.visible = legendRing.visible = nimbus.visible = state.tier === 'legendary';
+  stamp.position.y = state.tier === 'legendary' ? -0.082 : -0.012; // 레전더리는 아래 금장 단 밑에 각인
 }
 function applyColors() {
   const f = fig();
   mat.main.color.set(state.color);
   mat.cape.color.set(state.color).multiplyScalar(0.55);
   mat.dark.color.set(f.dark);
-  mat.accent.color.set(f.accent);
+  mat.accent.color.set(state.tier === 'legendary' ? '#ffd36e' : f.accent); // 레전더리는 장식이 모두 금
   rim.color.set(f.rim);
 }
 
@@ -142,16 +156,31 @@ function textCanvas(w, h) {
 
 // 받침대 (육각형) + 앞 명판 + 바닥 각인
 // 면끼리 겹치면 깊이 계산이 엇갈려 혼자 깜빡거린다(z-fighting). 그래서 옆면은 수직으로, 테두리·명판·각인은 서로 떨어뜨려 둔다.
+const baseGroup = new THREE.Group(); // 팀 세트일 때 가로로 늘린다
+figure.add(baseGroup);
 const base = mesh(new THREE.CylinderGeometry(0.97, 0.97, 0.16, 6), mat.dark, 0, 0.1, 0);
 base.rotation.y = Math.PI / 6;
-figure.add(base);
+baseGroup.add(base);
 const baseRim = mesh(new THREE.CylinderGeometry(1.02, 1.04, 0.04, 6), mat.accent, 0, 0.02, 0);
 baseRim.rotation.y = Math.PI / 6;
-figure.add(baseRim);
+baseGroup.add(baseRim);
+// 레어: 파랗게 빛나는 테두리
+const rareRing = mesh(new THREE.TorusGeometry(1.06, 0.022, 8, 6), new THREE.MeshBasicMaterial({ color: '#5fb0ff' }), 0, 0.045, 0, );
+rareRing.rotation.set(Math.PI / 2, 0, Math.PI / 6);
+baseGroup.add(rareRing);
+// 레전더리: 아래 금장 단 + 금빛 고리
+const goldMat = new THREE.MeshPhysicalMaterial({ color: '#ffcf5a', metalness: 1, roughness: 0.12, clearcoat: 1 });
+const legendTier = mesh(new THREE.CylinderGeometry(1.18, 1.24, 0.06, 6), goldMat, 0, -0.04, 0);
+legendTier.rotation.y = Math.PI / 6;
+baseGroup.add(legendTier);
+const legendRing = mesh(new THREE.TorusGeometry(1.32, 0.025, 8, 64), new THREE.MeshBasicMaterial({ color: '#ffe08a' }), 0, -0.04, 0);
+legendRing.rotation.x = Math.PI / 2;
+baseGroup.add(legendRing);
 
 const [plateCanvas, plateTex] = textCanvas(512, 96);
-figure.add(mesh(new THREE.PlaneGeometry(0.72, 0.135),
-  new THREE.MeshStandardMaterial({ name: 'plate', map: plateTex, metalness: 0.4, roughness: 0.4 }), 0, 0.11, 0.853));
+const plate = mesh(new THREE.PlaneGeometry(0.72, 0.135),
+  new THREE.MeshStandardMaterial({ name: 'plate', map: plateTex, metalness: 0.4, roughness: 0.4 }), 0, 0.11, 0.853);
+figure.add(plate);
 function paintPlate() {
   const g = plateCanvas.getContext('2d');
   g.fillStyle = '#0b0b0e'; g.fillRect(0, 0, 512, 96);
@@ -166,7 +195,7 @@ const [stampCanvas, stampTex] = textCanvas(512, 512);
 const stamp = mesh(new THREE.CircleGeometry(0.72, 48),
   new THREE.MeshStandardMaterial({ name: 'stamp', map: stampTex, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }), 0, -0.012, 0);
 stamp.rotation.x = Math.PI / 2; // 아래를 향함: 피규어를 뒤집으면 보이는 바닥 각인
-figure.add(stamp);
+baseGroup.add(stamp);
 function paintStamp() {
   const g = stampCanvas.getContext('2d');
   g.fillStyle = '#16171c'; g.fillRect(0, 0, 512, 512);
@@ -181,70 +210,26 @@ function paintStamp() {
   stampTex.needsUpdate = true;
 }
 
-// 몸
-body.add(mesh(new THREE.CapsuleGeometry(0.13, 0.2, 6, 16), mat.dark, -0.17, 0.42, 0));
-body.add(mesh(new THREE.CapsuleGeometry(0.13, 0.2, 6, 16), mat.dark, 0.17, 0.42, 0));
-for (const s of [-1, 1]) { // 신발 밑창: 발밑을 볼 때 보이는 부분
-  const sole = mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 20), mat.accent, 0.17 * s, 0.21, 0.03);
-  sole.scale.z = 1.3;
-  body.add(sole);
+// 몸: 팀·포지션이 바뀌면 다시 만든다
+// 레전더리 뒤의 금빛 후광 고리 (피규어와 함께 돈다)
+const nimbus = mesh(new THREE.TorusGeometry(0.95, 0.035, 10, 64), new THREE.MeshBasicMaterial({ color: '#ffe08a' }), 0, 1.65, -0.75);
+figure.add(nimbus);
+let builtKey = '';
+function rebuildBody() {
+  const k = `${state.team}-${state.pos}`;
+  if (k === builtKey) return;
+  builtKey = k;
+  body.clear();
+  body.add(isSet() ? buildSet(state.team, mat) : buildCharacter(ROSTER[state.team][state.pos].motif, mat));
+  // 팀 세트는 받침대를 가로로 늘리고, 회전 중심과 후광을 낮춘다
+  baseGroup.scale.set(isSet() ? 2.25 : 1, 1, isSet() ? 1.25 : 1);
+  plate.position.z = isSet() ? 1.07 : 0.853;
+  PIVOT_Y = isSet() ? 0.85 : 1.25;
+  pivot.position.y = PIVOT_Y;
+  nimbus.position.set(0, isSet() ? 1.05 : 1.65, isSet() ? -0.9 : -0.75);
+  nimbus.scale.setScalar(isSet() ? 1.9 : 1);
+  placeCamera();
 }
-body.add(mesh(new THREE.CylinderGeometry(0.33, 0.42, 0.62, 32), mat.main, 0, 0.9, 0));
-const belt = mesh(new THREE.TorusGeometry(0.41, 0.045, 12, 40), mat.accent, 0, 0.66, 0);
-belt.rotation.x = Math.PI / 2;
-body.add(belt);
-const star = mesh(new THREE.OctahedronGeometry(0.09), mat.accent, 0, 1.0, 0.37);
-star.scale.set(1, 1.3, 0.45);
-body.add(star);
-body.add(mesh(new THREE.CylinderGeometry(0.42, 0.66, 0.98, 32, 1, true, Math.PI / 2, Math.PI), mat.cape, 0, 0.78, -0.02));
-for (const s of [-1, 1]) {
-  body.add(mesh(new THREE.SphereGeometry(0.17, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), mat.accent, 0.42 * s, 1.17, 0));
-}
-const armL = mesh(new THREE.CapsuleGeometry(0.09, 0.32, 6, 12), mat.main, -0.5, 0.92, 0.02);
-armL.rotation.z = -0.25;
-body.add(armL);
-body.add(mesh(new THREE.SphereGeometry(0.1, 16, 12), mat.skin, -0.56, 0.7, 0.04));
-const armR = mesh(new THREE.CapsuleGeometry(0.09, 0.3, 6, 12), mat.main, 0.52, 1.0, 0.08);
-armR.rotation.z = 0.5;
-body.add(armR);
-body.add(mesh(new THREE.SphereGeometry(0.1, 16, 12), mat.skin, 0.64, 1.12, 0.1));
-
-const spear = new THREE.Group();
-spear.add(mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.3, 12), mat.accent, 0, 0, 0));
-spear.add(mesh(new THREE.ConeGeometry(0.09, 0.34, 4), mat.accent, 0, 1.32, 0));
-const guard = mesh(new THREE.TorusGeometry(0.08, 0.025, 8, 16), mat.accent, 0, 1.12, 0);
-guard.rotation.x = Math.PI / 2;
-spear.add(guard);
-spear.position.set(0.66, 1.15, 0.1);
-spear.rotation.z = -0.08;
-body.add(spear);
-
-body.add(mesh(new THREE.SphereGeometry(0.52, 48, 32), mat.skin, 0, 1.72, 0));
-for (const s of [-1, 1]) {
-  const e = mesh(new THREE.SphereGeometry(0.075, 20, 16), mat.eye, 0.18 * s, 1.66, 0.46);
-  e.scale.set(1, 1.25, 0.6);
-  body.add(e);
-  body.add(mesh(new THREE.SphereGeometry(0.022, 10, 8), mat.shine, 0.18 * s + 0.025, 1.70, 0.505));
-}
-body.add(mesh(new THREE.SphereGeometry(0.565, 48, 24, 0, Math.PI * 2, 0, Math.PI * 0.47), mat.main, 0, 1.76, -0.02));
-const band = mesh(new THREE.TorusGeometry(0.56, 0.04, 12, 48), mat.accent, 0, 1.8, -0.02);
-band.rotation.x = Math.PI / 2;
-body.add(band);
-const beak = mesh(new THREE.ConeGeometry(0.12, 0.36, 4), mat.accent, 0, 1.98, 0.52);
-beak.rotation.x = Math.PI / 2 + 0.75;
-body.add(beak);
-for (const s of [-1, 1]) {
-  const wing = mesh(new THREE.ConeGeometry(0.13, 0.62, 4), mat.accent, 0.5 * s, 2.08, -0.08);
-  wing.scale.set(0.35, 1, 1);
-  wing.rotation.z = -0.75 * s;
-  wing.rotation.x = -0.25;
-  body.add(wing);
-}
-const crest = mesh(new THREE.ConeGeometry(0.08, 0.42, 4), mat.main, 0, 2.38, -0.12);
-crest.rotation.x = -0.35;
-body.add(crest);
-// 정수리 보석: 위에서 내려다볼 때의 포인트
-body.add(mesh(new THREE.OctahedronGeometry(0.07), mat.accent, 0, 2.33, 0.05));
 
 // ---------- 반짝이 입자 ----------
 const dotCanvas = document.createElement('canvas');
@@ -376,7 +361,7 @@ function warmUp() {
 }
 function tapCapsule() {
   if (revealed || opening >= 0) return;
-  if (!state.tier) state.tier = rollTier();                          // 시제품 단독 실행일 때만
+  if (!state.tier) { state.tier = rollTier(); state.pos = pickPos(state.tier); } // 시제품 단독 실행일 때만
   if (!state.no) state.no = Math.floor(Math.random() * TOTAL) + 1;   // 설문을 거치면 서버가 정한 값이 온다
   warmUp();
   taps++;
@@ -401,7 +386,7 @@ function placeCamera() {
   camera.aspect = w / h;
   const portrait = camera.aspect < 0.8;
   camera.fov = portrait ? 38 : 30;
-  const dist = 9.4 * zoom;
+  const dist = 9.4 * zoom * (isSet() ? (portrait ? 1.55 : 1.15) : 1); // 팀 세트는 넓어서 더 멀리서
   const jx = (Math.random() - 0.5) * camShake, jy = (Math.random() - 0.5) * camShake;
   camera.position.set(jx, PIVOT_Y + 0.45 * zoom + jy, dist);
   camera.lookAt(jx * 0.5, PIVOT_Y + jy * 0.5, 0);
@@ -550,6 +535,8 @@ document.querySelectorAll('#teamSeg button').forEach(b => b.addEventListener('cl
 
 function refreshAll() {
   if (!state.color) state.color = fig().main;
+  if (state.pos) rebuildBody();
+  document.getElementById('figTitle').textContent = state.pos ? figTitle() : '';
   document.querySelectorAll('#teamSeg button').forEach(b => b.classList.toggle('on', b.dataset.team === state.team));
   // 번호 = 설문을 끝낸 순서. 인원 제한은 없고, 먼저 마친 40명(모집 목표)은 '초판'으로 표시한다
   document.getElementById('serial').textContent = state.no ? `${state.no}번째 참여${firstEdition() ? ' · 초판' : ''}` : '참여 기념';
@@ -602,6 +589,7 @@ document.getElementById('saveCard').addEventListener('click', () => {
   g.textAlign = 'center';
   g.fillStyle = '#ffffff'; g.font = '600 34px system-ui, sans-serif';
   g.fillText('HAI 2026 · 연구 참여 기념 피규어', W / 2, 110);
+  g.font = '800 44px system-ui, sans-serif'; g.fillText(figTitle(), W / 2, 170);
   g.fillStyle = f.accent; g.font = '900 120px system-ui, sans-serif';
   g.fillText(`No. ${String(state.no).padStart(2, '0')}`, W / 2, H - 175);
   g.fillStyle = '#ffffff'; g.font = '800 44px system-ui, sans-serif';
@@ -689,11 +677,15 @@ function tick() {
     halo.scale.multiplyScalar(1 + dt * 1.5);
     coreLight.intensity = Math.max(0, coreLight.intensity - dt * 30);
     raysT += dt;
-    const rayA = raysT < 0.25 ? raysT / 0.25 : Math.max(0, 1 - (raysT - 0.25) / 1.35);
+    let rayA = raysT < 0.25 ? raysT / 0.25 : Math.max(0, 1 - (raysT - 0.25) / 1.35);
+    if (state.tier === 'legendary') rayA = Math.max(rayA, 0.28); // 레전더리는 은은한 빛기둥이 계속
     rays.visible = rayA > 0;
     rays.rotation.z += dt * 0.6;
     rays.children.forEach((r, i) => { r.material.opacity = rayA * (0.35 + 0.25 * Math.sin(now / 90 + i)); });
-    rays.scale.setScalar(0.6 + Math.min(1, raysT * 2) * (state.tier === 'legendary' ? 0.9 : 0.6));
+    rays.scale.setScalar((0.6 + Math.min(1, raysT * 2) * (state.tier === 'legendary' ? 0.9 : 0.6)) * (isSet() ? 1.4 : 1));
+    rays.position.y = isSet() ? 0.9 : 1.2;
+    nimbus.rotation.z += dt * 0.4;
+    legendRing.material.color.setHSL(0.12, 1, 0.6 + Math.sin(now / 500) * 0.12);
     if (camShake > 0.001) { camShake *= Math.pow(0.01, dt); placeCamera(); }
 
     if (recording) {

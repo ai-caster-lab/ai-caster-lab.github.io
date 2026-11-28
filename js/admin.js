@@ -36,8 +36,8 @@ async function loadStats() {
 loadStats();
 
 // ---------- 3. 피규어 미리보기 ----------
-const pick = { team: 't1', tier: 'normal' };
-for (const [id, key] of [['teamPick', 'team'], ['tierPick', 'tier']]) {
+const pick = { team: 't1', tier: 'normal', pos: 'mid' };
+for (const [id, key] of [['teamPick', 'team'], ['tierPick', 'tier'], ['posPick', 'pos']]) {
   document.querySelectorAll(`#${id} .opt`).forEach(b => b.addEventListener('click', () => {
     pick[key] = b.dataset.v;
     document.querySelectorAll(`#${id} .opt`).forEach(x => x.classList.toggle('on', x === b));
@@ -49,7 +49,7 @@ const noInput = document.getElementById('noPick');
 noInput.addEventListener('input', updateLinks);
 function updateLinks() {
   const no = Math.max(1, parseInt(noInput.value, 10) || 1);
-  const hash = `#team=${pick.team}&tier=${pick.tier}&no=${no}&color=${TEAMS[pick.team].figure.main.slice(1)}`;
+  const hash = `#team=${pick.team}&tier=${pick.tier}&pos=${pick.pos}&no=${no}&color=${TEAMS[pick.team].figure.main.slice(1)}`;
   document.getElementById('openCapsule').href = `figure.html?open=1${hash}`;
   document.getElementById('openFigure').href = `figure.html${hash}`;
 }
