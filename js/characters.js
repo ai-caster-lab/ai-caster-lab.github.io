@@ -17,11 +17,11 @@ export const ROSTER = {
     support: { motif: 'wanderer', name: '바드의 뿔피리와 차임' },  // Keria · 바드
   },
   geng: {
-    top: { motif: 'guardian', name: '방패 수호자' },     // Siwoo · 크산테
-    jungle: { motif: 'monk', name: '눈가린 무도가' },     // Sharvel · 리 신
-    mid: { motif: 'serpent', name: '뱀의 마법사' },      // Chovy · 카시오페아
-    adc: { motif: 'explorer', name: '모험가 궁수' },     // Ruler · 이즈리얼
-    support: { motif: 'knight', name: '꼬마 기사' },     // Cloud · 뽀삐
+    top: { motif: 'guardian', name: '크산테의 엇갈린 돌 톤파' },     // Siwoo · 크산테
+    jungle: { motif: 'monk', name: '리신의 수련 목인과 붉은 안대' },     // Sharvel · 리 신
+    mid: { motif: 'serpent', name: '카시오페아의 코브라 왕관' },      // Chovy · 카시오페아
+    adc: { motif: 'explorer', name: '이즈리얼의 비전 건틀릿' },     // Ruler · 이즈리얼
+    support: { motif: 'knight', name: '뽀삐의 망치와 방패' },     // Cloud · 뽀삐
   },
 };
 

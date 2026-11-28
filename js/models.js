@@ -37,7 +37,8 @@ export async function loadModel(team, pos) {
   inner.scale.multiplyScalar(s);
   const c = box.getCenter(new THREE.Vector3()).multiplyScalar(s);
   inner.position.set(-c.x, BASE_TOP - box.min.y * s + (info.lift || 0), -c.z); // 가운데 맞추고 발바닥을 받침대 위에
-  inner.traverse(o => { if (o.isMesh) { o.userData.orig = o.material; o.castShadow = o.receiveShadow = false; } });
+  // metal: AI가 금속이 아닌 부분(나무 등)까지 금속으로 칠한 모델은 금속감을 줄인다 (0~1, 기본 1)
+  inner.traverse(o => { if (o.isMesh) { o.userData.orig = o.material; o.userData.metalScale = info.metal ?? 1; o.castShadow = o.receiveShadow = false; } });
   return holder;
 }
 
@@ -75,7 +76,8 @@ export function finishModel(root, tier) {
     if (o.material !== src) o.material.dispose();
     const m = new THREE.MeshPhysicalMaterial();
     for (const k of COPY) if (src[k] !== undefined) m[k] = src[k]?.clone && !src[k].isTexture ? src[k].clone() : src[k];
-    const r = src.roughness ?? 0.6, mt = src.metalness ?? 0;
+    const r = src.roughness ?? 0.6, mt = (src.metalness ?? 0) * (o.userData.metalScale ?? 1);
+    if (o.userData.metalScale < 1 && src.metalnessMap) m.metalnessMap = null; // 금속 지도를 끄고 위 값만 쓴다
     if (tier === 'legendary') {
       m.roughness = Math.min(r, 0.4); m.metalness = Math.min(1, mt + 0.35);
       m.clearcoat = 1; m.clearcoatRoughness = 0.03;
