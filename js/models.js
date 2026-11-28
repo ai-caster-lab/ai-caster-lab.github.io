@@ -47,10 +47,16 @@ export async function loadSet(team, fallback) {
   const S = 0.62;
   const place = [[-1.5, -0.15, 0.35], [-0.75, 0.12, 0.15], [0, 0.28, 0], [0.75, 0.12, -0.15], [1.5, -0.15, -0.35]];
   const parts = await Promise.all(POSITIONS.map(p => loadModel(team, p)));
+  const SLOT = 0.9, HMAX = 1.15; // 한 자리의 너비와 높이. 다섯 개가 비슷한 크기로 보이도록 넓은 것은 너비에, 긴 것은 높이에 맞춘다
   parts.forEach((part, i) => {
     const c = part || fallback(POSITIONS[i]);
-    c.scale.setScalar(S);
-    c.position.set(place[i][0], BASE_TOP * (1 - S), place[i][1]);
+    let s = S;
+    if (part) {
+      const size = new THREE.Box3().setFromObject(c).getSize(new THREE.Vector3());
+      s = Math.min(SLOT / Math.max(size.x, size.z * 0.8, 0.01), HMAX / Math.max(size.y, 0.01));
+    }
+    c.scale.setScalar(s);
+    c.position.set(place[i][0], BASE_TOP * (1 - s), place[i][1]);
     c.rotation.y = place[i][2];
     g.add(c);
   });

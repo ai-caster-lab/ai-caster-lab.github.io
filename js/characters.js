@@ -10,11 +10,11 @@ export const POSITION_LABEL = { top: 'TOP', jungle: 'JUNGLE', mid: 'MID', adc: '
 // 팀·포지션별 모티프 (gol.gg 2026 시즌 주력 챔피언 기준)
 export const ROSTER = {
   t1: {
-    top: { motif: 'inventor', name: '망치 발명가' },     // Zeus · 제이스
-    jungle: { motif: 'lancer', name: '창기사' },         // Oner · 신 짜오
-    mid: { motif: 'emperor', name: '모래의 황제' },      // Faker · 아지르
+    top: { motif: 'inventor', name: '제이스의 머큐리 해머' },     // Zeus · 제이스
+    jungle: { motif: 'lancer', name: '신 짜오의 양날 창' },         // Oner · 신 짜오
+    mid: { motif: 'emperor', name: '아지르의 매 투구와 태양 원반' },      // Faker · 아지르
     adc: { motif: 'masked', relic: 'jhin', name: '진의 가면과 네 번째 탄환' }, // Peyz · 진 (상징물 진열 샘플)
-    support: { motif: 'wanderer', name: '별빛 방랑자' },  // Keria · 바드
+    support: { motif: 'wanderer', name: '바드의 뿔피리와 차임' },  // Keria · 바드
   },
   geng: {
     top: { motif: 'guardian', name: '방패 수호자' },     // Siwoo · 크산테
