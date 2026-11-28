@@ -184,14 +184,20 @@ const [plateCanvas, plateTex] = textCanvas(512, 96);
 const plate = mesh(new THREE.PlaneGeometry(0.72, 0.135),
   new THREE.MeshStandardMaterial({ name: 'plate', map: plateTex, metalness: 0.4, roughness: 0.4 }), 0, 0.11, 0.853);
 figure.add(plate);
+// 글이 길면 글씨를 줄여서 정해진 너비 안에 넣는다 (밖으로 삐져나가지 않게)
+function fitText(g, text, x, y, maxW, weight, size, minSize = 14) {
+  let px = size;
+  do { g.font = `${weight} ${px}px system-ui, sans-serif`; px -= 1; } while (g.measureText(text).width > maxW && px >= minSize);
+  g.fillText(text, x, y);
+}
 function paintPlate() {
   const g = plateCanvas.getContext('2d');
   g.fillStyle = '#0b0b0e'; g.fillRect(0, 0, 512, 96);
   g.strokeStyle = fig().accent; g.lineWidth = 6; g.strokeRect(5, 5, 502, 86);
   g.fillStyle = fig().accent;
-  g.font = '800 34px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
   const posTxt = state.pos ? (isSet() ? 'TEAM SET' : POSITION_LABEL[state.pos]) : '';
-  g.fillText(`${TEAMS[state.team].name} · ${posTxt} · No.${String(state.no || 0).padStart(2, '0')}${firstEdition() ? ' 초판' : ''}`, 256, 50);
+  fitText(g, `${TEAMS[state.team].name} · ${posTxt} · No.${String(state.no || 0).padStart(2, '0')}`, 256, 50, 460, 800, 36);
   plateTex.needsUpdate = true;
 }
 
@@ -201,16 +207,15 @@ const stamp = mesh(new THREE.CircleGeometry(0.72, 48),
 stamp.rotation.x = Math.PI / 2; // 아래를 향함: 피규어를 뒤집으면 보이는 바닥 각인
 baseGroup.add(stamp);
 function paintStamp() {
+  // 바닥 각인은 세 줄만: 팀 이름 / 번호 / 초판·연도. 모든 줄을 원 안쪽 너비에 맞춘다
   const g = stampCanvas.getContext('2d');
   g.fillStyle = '#16171c'; g.fillRect(0, 0, 512, 512);
   g.strokeStyle = fig().accent; g.lineWidth = 8;
   g.beginPath(); g.arc(256, 256, 236, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = fig().accent; g.textAlign = 'center';
-  g.font = '700 34px system-ui, sans-serif'; g.fillText(`${TEAMS[state.team].name} · HAI RESEARCH EDITION`, 256, 170);
-  g.font = '900 96px system-ui, sans-serif'; g.fillText(`No.${String(state.no || 0).padStart(2, '0')}`, 256, 285);
-  g.font = '600 30px system-ui, sans-serif'; g.fillText(`${TIERS.find(t => t.key === state.tier)?.label || ''}${firstEdition() ? ' · FIRST EDITION' : ''} · 2026`, 256, 350);
-  g.fillStyle = 'rgba(255,255,255,.45)'; g.font = '400 22px system-ui, sans-serif';
-  g.fillText('NOT FOR SALE', 256, 400);
+  g.fillStyle = fig().accent; g.textAlign = 'center'; g.textBaseline = 'middle';
+  fitText(g, TEAMS[state.team].name, 256, 165, 300, 800, 44);
+  fitText(g, `No.${String(state.no || 0).padStart(2, '0')}`, 256, 262, 380, 900, 110);
+  fitText(g, `${firstEdition() ? '초판 · ' : ''}2026`, 256, 355, 300, 600, 34);
   stampTex.needsUpdate = true;
 }
 
@@ -422,12 +427,12 @@ function placeCamera() {
   camera.aspect = w / h;
   const portrait = camera.aspect < 0.8;
   camera.fov = portrait ? 38 : 30;
-  const dist = 9.4 * zoom * (isSet() ? (portrait ? 1.55 : 1.15) : 1); // 팀 세트는 넓어서 더 멀리서
+  const dist = (portrait ? 8.0 : 7.0) * zoom * (isSet() ? (portrait ? 1.8 : 1.2) : 1); // 팀 세트는 넓어서 더 멀리서
   const jx = (Math.random() - 0.5) * camShake, jy = (Math.random() - 0.5) * camShake;
   camera.position.set(jx, PIVOT_Y + 0.45 * zoom + jy, dist);
   camera.lookAt(jx * 0.5, PIVOT_Y + jy * 0.5, 0);
   // 아래쪽 조작 패널에 가리지 않도록 화면 속 피규어를 위로 올린다
-  camera.setViewOffset(w, h, 0, h * 0.15, w, h);
+  camera.setViewOffset(w, h, 0, h * (portrait ? 0.15 : 0.2), w, h); // 가로 화면은 패널이 아래를 더 가려서 더 올린다
   camera.updateProjectionMatrix();
 }
 function resize() {
@@ -609,11 +614,11 @@ document.getElementById('saveCard').addEventListener('click', () => {
   g.textAlign = 'center';
   g.fillStyle = '#ffffff'; g.font = '600 34px system-ui, sans-serif';
   g.fillText('HAI 2026 · 연구 참여 기념 피규어', W / 2, 110);
-  g.font = '800 44px system-ui, sans-serif'; g.fillText(figTitle(), W / 2, 170);
+  fitText(g, figTitle(), W / 2, 170, W - 80, 800, 44); // 긴 제목도 카드 밖으로 나가지 않게
   g.fillStyle = f.accent; g.font = '900 120px system-ui, sans-serif';
   g.fillText(`No. ${String(state.no).padStart(2, '0')}`, W / 2, H - 175);
-  g.fillStyle = '#ffffff'; g.font = '800 44px system-ui, sans-serif';
-  g.fillText(`${TIERS.find(x => x.key === state.tier).label} · ${state.no}번째 참여${firstEdition() ? ' · 초판' : ''}`, W / 2, H - 100);
+  g.fillStyle = '#ffffff';
+  fitText(g, `${TIERS.find(x => x.key === state.tier).label} · ${state.no}번째 참여${firstEdition() ? ' · 초판' : ''}`, W / 2, H - 100, W - 80, 800, 44);
   g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '400 24px system-ui, sans-serif';
   g.fillText('AI로 생성한 비상업적 연구 보상 이미지', W / 2, H - 52);
   c.toBlob(b => deliver(b, fileBase() + '.png'), 'image/png');
