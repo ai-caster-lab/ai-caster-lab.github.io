@@ -3,9 +3,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { TEAMS, TOTAL } from './config.js';
+import { TEAMS, TOTAL, MODEL_CREDIT } from './config.js';
 import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js';
 import { buildRelic } from './relics.js';
+import { usesModels, loadModel, loadSet, finishModel } from './models.js';
 
 const TIERS = [
   { key: 'legendary', label: 'LEGENDARY', p: 0.10 },
@@ -118,6 +119,7 @@ function applyTier() {
     mat.accent.iridescence = 0.6; mat.accent.iridescenceIOR = 1.5;
   }
   for (const m of Object.values(mat)) m.needsUpdate = true;
+  finishModel(modelRoot, state.tier);
   rareRing.visible = state.tier === 'rare';
   legendTier.visible = legendRing.visible = nimbus.visible = state.tier === 'legendary';
   stamp.position.y = state.tier === 'legendary' ? -0.082 : -0.012; // 레전더리는 아래 금장 단 밑에 각인
@@ -218,15 +220,43 @@ const nimbus = mesh(new THREE.TorusGeometry(0.95, 0.035, 10, 64), new THREE.Mesh
 figure.add(nimbus);
 let builtKey = '';
 let bodyTick = null; // 상징물 피규어의 둥실 움직임
+let modelRoot = null; // AI 3D 모델로 만든 몸 (등급 마감을 바꿀 때 쓴다)
+let buildToken = 0;
+const procedural = pos => {
+  const entry = ROSTER[state.team][pos];
+  return entry.relic ? buildRelic(entry.relic, mat) : buildCharacter(entry.motif, mat);
+};
 function rebuildBody() {
   const k = `${state.team}-${state.pos}`;
   if (k === builtKey) return;
   builtKey = k;
+  const token = ++buildToken;
+  layoutBase();
+  if (usesModels(state.team, state.pos)) {
+    // 모델 파일은 받는 데 시간이 걸린다. 받는 동안은 비워 두고, 다 받으면 끼운다
+    body.clear(); modelRoot = null; bodyTick = null; bodyLoading = true;
+    const p = isSet() ? loadSet(state.team, procedural) : loadModel(state.team, state.pos);
+    modelsReady = p.then(root => {
+      if (token !== buildToken) return;
+      bodyLoading = false;
+      const built = root || procedural(state.pos);
+      if (root) { modelRoot = root; finishModel(root, state.tier); }
+      setBody(built);
+      if (renderer.compileAsync) renderer.compileAsync(scene, camera).catch(() => {});
+    });
+    return;
+  }
+  modelRoot = null; bodyLoading = false;
+  setBody(isSet() ? buildSet(state.team, mat) : procedural(state.pos));
+}
+let modelsReady = Promise.resolve();
+let bodyLoading = false;
+function setBody(built) {
   body.clear();
-  const entry = ROSTER[state.team][state.pos];
-  const built = isSet() ? buildSet(state.team, mat) : entry.relic ? buildRelic(entry.relic, mat) : buildCharacter(entry.motif, mat);
   body.add(built);
   bodyTick = built.userData.tick || null;
+}
+function layoutBase() {
   // 팀 세트는 받침대를 가로로 늘리고, 회전 중심과 후광을 낮춘다
   baseGroup.scale.set(isSet() ? 2.25 : 1, 1, isSet() ? 1.25 : 1);
   plate.position.z = isSet() ? 1.07 : 0.853;
@@ -640,7 +670,7 @@ function tick() {
       coreLight.intensity = 5 + p * 25;
       halo.material.opacity = p * 0.9;
       halo.scale.setScalar(1 + p * 2.5);
-      if (opening >= 0.55) reveal(false);
+      if (opening >= 0.55 && !bodyLoading) reveal(false); // 3D 모델을 아직 받는 중이면 다 받을 때까지 떨면서 기다린다
     }
   } else {
     figure.visible = true;
@@ -711,3 +741,4 @@ if (fromLink && !openFresh) {
   setTimeout(warmUp, 300);
 }
 tick();
+if (MODEL_CREDIT) document.getElementById('modelCredit').textContent = ` 3D 모델: ${MODEL_CREDIT}로 생성.`;

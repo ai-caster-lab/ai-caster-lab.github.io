@@ -42,7 +42,7 @@ HAI 팀 프로젝트 「내 편만 드는 AI 해설자」의 온라인 실험 �
 ## 실험 전에 바꿀 것 (`js/config.js`의 [교체] 표시)
 1. `SUPABASE`: Supabase 프로젝트를 만들고 `supabase/schema.sql`을 SQL Editor에서 실행한 뒤 주소와 anon 키를 넣는다. 비워 두면 **테스트 모드** (이 브라우저에만 저장, `?retake=1`로 다시 하기 가능).
 2. `STIMULI`: 영상은 LCK 공식 유튜브 하이라이트를 임베드해 구간만 재생한다(다운로드·재업로드 없음, 원래 소리와 자막은 끔). 구간은 확정했고, **장면에 맞춘 AI 해설 오디오 3종(일반·T1·젠지) × 2장면**으로 `audio`를 바꿔야 한다. 지금은 데모 해설 음성이 임시로 연결되어 있다.
-4. 피규어 모델: 지금은 three.js 도형으로 만든 임시 모델. Meshy로 만든 GLB로 교체한다.
+4. 피규어 모델: 챔피언 상징물을 AI(HY 3D 등)로 GLB로 만들어 `bash tools/add_model.sh <원본.glb> <팀_포지션>`으로 `models/`에 넣고 `js/config.js`의 `MODELS`에 등록한다. 등록되지 않은 피규어는 코드로 만든 임시 모델이 나온다. 팀 세트는 같은 팀 5개를 자동으로 배치한다. 절차는 팀 폴더의 `06_보상이미지/3D피규어_제작가이드.md`.
 
 ## 관리자 페이지
 `admin.html` (https://ai-caster-lab.github.io/admin.html, 링크 공유 금지)

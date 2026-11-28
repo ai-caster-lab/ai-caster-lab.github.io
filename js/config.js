@@ -37,6 +37,14 @@ export const FOCUS_TEAMS = ['t1', 'geng']; // 분석 대상
 // 피규어 포지션 (설문 페이지는 3D 라이브러리를 싣지 않으므로 여기에 둔다)
 export const POSITIONS = ['top', 'jungle', 'mid', 'adc', 'support'];
 
+// AI로 만든 3D 모델(GLB). 키는 '팀_포지션'. 여기 적힌 피규어만 모델을 쓰고, 나머지는 코드로 만든 임시 피규어를 쓴다.
+//   file: 파일 위치 (models/ 폴더) · rotY: 앞쪽이 정면을 보도록 돌릴 각도(도) · height: 높이 (기본 2.0) · lift: 받침대에서 띄울 높이
+//   예) t1_adc: { file: 'models/t1_adc.glb', rotY: 0, height: 2.0 },
+export const MODELS = {
+};
+// 3D 모델을 만든 도구 (피규어 화면 아래에 표시). 무료 요금제 결과물은 출처 표시가 필요한 경우가 있다
+export const MODEL_CREDIT = '';
+
 // 실험 영상: LCK 공식 유튜브 하이라이트를 임베드해 아래 구간만 재생한다 (원래 소리는 끔).
 // 장면 A = T1에 유리한 장면, 장면 B = 젠지에 유리한 장면. 해설은 neutral(일반)·t1·geng 관점 3종.
 // 구간은 영상 속 경기 시간으로 직접 확인했다 (2026.11.28).
