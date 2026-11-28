@@ -302,7 +302,7 @@ function clip(i) {
   loadYouTube().then(YT => {
     player = new YT.Player('yt', {
       videoId: stim.youtube,
-      playerVars: { start: stim.start, end: stim.end, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, modestbranding: 1, mute: 1, cc_load_policy: 0, origin: location.origin },
+      playerVars: { start: Math.floor(stim.start), end: Math.ceil(stim.end), controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, modestbranding: 1, mute: 1, cc_load_policy: 0, origin: location.origin },
       events: {
         onReady: () => { player.mute(); hideCaptions(); em.textContent = done ? '다시 보기' : '탭해서 재생'; },
         onStateChange: e => {
