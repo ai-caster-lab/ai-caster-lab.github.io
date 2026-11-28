@@ -216,7 +216,7 @@ function paintStamp() {
   g.fillStyle = fig().accent; g.textAlign = 'center'; g.textBaseline = 'middle';
   fitText(g, TEAMS[state.team].name, 256, 165, 300, 800, 44);
   fitText(g, `No.${String(state.no || 0).padStart(2, '0')}`, 256, 262, 380, 900, 110);
-  fitText(g, `${firstEdition() ? '초판 · ' : ''}2026`, 256, 355, 300, 600, 34);
+  fitText(g, `${firstEdition() ? 'FIRST EDITION · ' : ''}2026`, 256, 355, 330, 700, 30);
   stampTex.needsUpdate = true;
 }
 
@@ -566,9 +566,9 @@ function refreshAll() {
   if (state.pos) rebuildBody();
   document.getElementById('figTitle').textContent = state.pos ? figTitle() : '';
   // 번호 = 설문을 끝낸 순서. 인원 제한은 없고, 먼저 마친 40명(모집 목표)은 '초판'으로 표시한다
-  document.getElementById('serial').textContent = state.no ? `${state.no}번째 참여${firstEdition() ? ' · 초판' : ''}` : '참여 기념';
+  document.getElementById('serial').textContent = state.no ? `No.${String(state.no).padStart(2, '0')}${firstEdition() ? ' · FIRST EDITION' : ''}` : '참여 기념';
   document.getElementById('serialNote').textContent = !state.no ? ''
-    : firstEdition() ? `연구에 ${state.no}번째로 참여한 분께 발급된 초판 피규어예요 (선착순 ${TOTAL}명)`
+    : firstEdition() ? `연구에 ${state.no}번째로 참여한 분께 발급된 FIRST EDITION 피규어예요 (선착순 ${TOTAL}명 한정)`
     : `연구에 ${state.no}번째로 참여한 분께 발급된 피규어예요`;
   applyColors();
   if (state.tier) { applyTier(); if (revealed) setAmbientSparkles(); } // 개봉 전에는 등급이 드러나지 않게
@@ -619,7 +619,7 @@ document.getElementById('saveCard').addEventListener('click', () => {
   g.fillStyle = f.accent; g.font = '900 120px system-ui, sans-serif';
   g.fillText(`No. ${String(state.no).padStart(2, '0')}`, W / 2, H - 175);
   g.fillStyle = '#ffffff';
-  fitText(g, `${TIERS.find(x => x.key === state.tier).label} · ${state.no}번째 참여${firstEdition() ? ' · 초판' : ''}`, W / 2, H - 100, W - 80, 800, 44);
+  fitText(g, `${TIERS.find(x => x.key === state.tier).label}${firstEdition() ? ' · FIRST EDITION' : ''}`, W / 2, H - 100, W - 80, 800, 44);
   g.fillStyle = 'rgba(255,255,255,.6)'; g.font = '400 24px system-ui, sans-serif';
   g.fillText('AI로 생성한 비상업적 연구 보상 이미지', W / 2, H - 52);
   c.toBlob(b => deliver(b, fileBase() + '.png'), 'image/png');
