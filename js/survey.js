@@ -220,8 +220,8 @@ const screens = {
         const { no, tier } = await store.claimFigure(S.id);
         const team = FOCUS_TEAMS.includes(S.team) ? S.team : (Math.random() < 0.5 ? 't1' : 'geng');
         const color = TEAMS[team].figure.main.slice(1);
-        // 레전더리는 팀 세트, 노멀·레어는 다섯 포지션 중 하나를 무작위로
-        const pos = tier === 'legendary' ? 'set' : POSITIONS[Math.floor(Math.random() * POSITIONS.length)];
+        // 등급과 상관없이 다섯 포지션 중 하나를 무작위로 (팀 세트는 2026.11.29에 없앴다)
+        const pos = POSITIONS[Math.floor(Math.random() * POSITIONS.length)];
         const hash = `team=${team}&tier=${tier}&pos=${pos}&no=${no}&color=${color}`;
         const url = `figure.html?open=1#${hash}`;
         localStorage.setItem(DONE_KEY, `figure.html#${hash}`);

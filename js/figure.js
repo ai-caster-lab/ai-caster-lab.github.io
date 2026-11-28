@@ -1,5 +1,5 @@
 // 나만의 피규어: 캡슐 개봉 → 등급 공개 → 손으로 돌리기(놓으면 제자리로)·확대·점프 → 도색 → 저장
-// 피규어는 포지션별 10종 + 팀 세트 2종(js/characters.js). 노멀·레어는 포지션 단품, 레전더리는 팀 세트다.
+// 피규어는 팀 2개 × 포지션 5개 = 10종. 등급(노멀·레어·레전더리)은 마감과 효과만 다르고, 모두 포지션 단품이다.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
@@ -29,7 +29,8 @@ function readHash() {
   state.color = /^[0-9a-f]{6}$/i.test(h.get('color') || '') ? '#' + h.get('color') : null;
   state.no = Math.max(1, parseInt(h.get('no'), 10) || 1);
   const pos = h.get('pos');
-  state.pos = pos === 'set' || POSITIONS.includes(pos) ? pos : (state.tier === 'legendary' ? 'set' : 'mid');
+  // 예전 시험 링크의 팀 세트(pos=set)는 무작위 포지션 단품으로 바꿔 보여 준다
+  state.pos = POSITIONS.includes(pos) ? pos : POSITIONS[Math.floor(Math.random() * POSITIONS.length)];
   return true;
 }
 function writeHash() {
@@ -44,8 +45,8 @@ function rollTier() {
 const fig = () => TEAMS[state.team].figure;
 const isSet = () => state.pos === 'set';
 const figTitle = () => isSet() ? `${TEAMS[state.team].name} 팀 세트 (5인)` : `${TEAMS[state.team].name} ${POSITION_LABEL[state.pos]} · ${ROSTER[state.team][state.pos].name}`; // 예) T1 JUG · 신 짜오의 양날 창
-// 등급 기준: 노멀·레어 = 포지션 단품(무작위), 레전더리 = 팀 세트
-const pickPos = tier => tier === 'legendary' ? 'set' : POSITIONS[Math.floor(Math.random() * POSITIONS.length)];
+// 포지션은 등급과 상관없이 무작위
+const pickPos = () => POSITIONS[Math.floor(Math.random() * POSITIONS.length)];
 const firstEdition = () => state.no > 0 && state.no <= TOTAL; // 모집 목표 인원 안이면 초판
 
 // ---------- 렌더러·장면 ----------
@@ -100,7 +101,7 @@ const mat = {
 // 등급 기준표 (README 참고)
 //   노멀: 무광 비닐 · 검정 받침대 · 효과 없음
 //   레어: 유광 코팅 + 금속 장식 · 파란 발광 테두리 · 파란 반짝이
-//   레전더리: 크롬 금속 + 무지개빛 · 금장식 2단 받침대 · 금빛 후광 고리 · 은은한 빛기둥 · 금빛 입자 · 팀 세트
+//   레전더리: 크롬 금속 + 무지개빛 · 금장식 2단 받침대 · 금빛 후광 고리 · 은은한 빛기둥 · 금빛 입자
 function applyTier() {
   const armor = [mat.main, mat.cape, mat.dark];
   for (const m of armor) { m.metalness = 0.0; m.roughness = 0.75; m.clearcoat = 0; m.iridescence = 0; }
