@@ -43,7 +43,7 @@ function rollTier() {
 }
 const fig = () => TEAMS[state.team].figure;
 const isSet = () => state.pos === 'set';
-const figTitle = () => isSet() ? `${TEAMS[state.team].name} 팀 세트 (5인)` : `${POSITION_LABEL[state.pos]} · ${ROSTER[state.team][state.pos].name}`;
+const figTitle = () => isSet() ? `${TEAMS[state.team].name} 팀 세트 (5인)` : `${TEAMS[state.team].name} ${POSITION_LABEL[state.pos]} · ${ROSTER[state.team][state.pos].name}`; // 예) T1 JUG · 신 짜오의 양날 창
 // 등급 기준: 노멀·레어 = 포지션 단품(무작위), 레전더리 = 팀 세트
 const pickPos = tier => tier === 'legendary' ? 'set' : POSITIONS[Math.floor(Math.random() * POSITIONS.length)];
 const firstEdition = () => state.no > 0 && state.no <= TOTAL; // 모집 목표 인원 안이면 초판
@@ -197,7 +197,7 @@ function paintPlate() {
   g.fillStyle = fig().accent;
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const posTxt = state.pos ? (isSet() ? 'TEAM SET' : POSITION_LABEL[state.pos]) : '';
-  fitText(g, `${TEAMS[state.team].name} · ${posTxt} · No.${String(state.no || 0).padStart(2, '0')}`, 256, 50, 460, 800, 36);
+  fitText(g, `${TEAMS[state.team].name} ${posTxt} · No.${String(state.no || 0).padStart(2, '0')}`, 256, 50, 460, 800, 36); // 예) T1 JUG · No.02
   plateTex.needsUpdate = true;
 }
 
