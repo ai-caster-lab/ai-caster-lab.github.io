@@ -447,6 +447,8 @@ let yaw = REST_YAW, pitch = 0, vYaw = AUTO_SPIN_START, vPitch = 0;
 let dragVel = { yaw: 0, pitch: 0, t: 0 };
 const pointers = new Map();
 let pinch0 = null, tapStart = null, lastTap = 0;
+const ZOOM_MIN = 0.45, ZOOM_MAX = 1.6, ZOOM_HOLD = 3000; // 확대한 뒤 3초 동안은 그대로 두었다가 천천히 원래 크기로
+let zoomHoldUntil = 0;
 const qx = new THREE.Quaternion(), qy = new THREE.Quaternion();
 
 canvas.addEventListener('pointerdown', e => {
@@ -467,7 +469,8 @@ canvas.addEventListener('pointermove', e => {
   p.x = e.clientX; p.y = e.clientY;
   if (pointers.size >= 2 && pinch0) {
     const [a, b] = [...pointers.values()];
-    zoom = THREE.MathUtils.clamp(pinch0.zoom * pinch0.d / Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), 0.5, 1.6);
+    zoom = THREE.MathUtils.clamp(pinch0.zoom * pinch0.d / Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), ZOOM_MIN, ZOOM_MAX);
+    zoomHoldUntil = performance.now() + ZOOM_HOLD;
     placeCamera();
     return;
   }
@@ -498,7 +501,8 @@ window.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('lostpointercapture', endPointer);
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
-  zoom = THREE.MathUtils.clamp(zoom * (1 + e.deltaY * 0.001), 0.5, 1.6);
+  zoom = THREE.MathUtils.clamp(zoom * (1 + e.deltaY * 0.001), ZOOM_MIN, ZOOM_MAX);
+  zoomHoldUntil = performance.now() + ZOOM_HOLD;
   placeCamera();
 }, { passive: false });
 
@@ -510,8 +514,9 @@ function springBack(dt, now) {
   const pitchTarget = Math.sin(now / 1300) * 0.04;
   vPitch += (SPRING_K * (pitchTarget - pitch) - SPRING_C * vPitch) * dt;
   pitch = THREE.MathUtils.clamp(pitch + vPitch * dt, -PITCH_MAX, PITCH_MAX);
-  // 두 손가락으로 확대했던 것도 놓으면 천천히 원래 크기로
-  if (Math.abs(zoom - 1) > 0.002) { zoom += (1 - zoom) * Math.min(1, dt * 2.5); placeCamera(); }
+  // 확대·축소는 손가락을 댄 동안과 마지막으로 조절한 뒤 3초 동안 유지하고, 그다음 천천히 원래 크기로
+  if (pinch0) zoomHoldUntil = performance.now() + ZOOM_HOLD;
+  if (performance.now() > zoomHoldUntil && Math.abs(zoom - 1) > 0.002) { zoom += (1 - zoom) * Math.min(1, dt * 1.2); placeCamera(); }
 }
 
 function shake() {
