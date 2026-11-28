@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { TEAMS, TOTAL } from './config.js';
 import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js';
+import { buildRelic } from './relics.js';
 
 const TIERS = [
   { key: 'legendary', label: 'LEGENDARY', p: 0.10 },
@@ -215,12 +216,16 @@ function paintStamp() {
 const nimbus = mesh(new THREE.TorusGeometry(0.95, 0.035, 10, 64), new THREE.MeshBasicMaterial({ color: '#ffe08a' }), 0, 1.65, -0.75);
 figure.add(nimbus);
 let builtKey = '';
+let bodyTick = null; // 상징물 피규어의 둥실 움직임
 function rebuildBody() {
   const k = `${state.team}-${state.pos}`;
   if (k === builtKey) return;
   builtKey = k;
   body.clear();
-  body.add(isSet() ? buildSet(state.team, mat) : buildCharacter(ROSTER[state.team][state.pos].motif, mat));
+  const entry = ROSTER[state.team][state.pos];
+  const built = isSet() ? buildSet(state.team, mat) : entry.relic ? buildRelic(entry.relic, mat) : buildCharacter(entry.motif, mat);
+  body.add(built);
+  bodyTick = built.userData.tick || null;
   // 팀 세트는 받침대를 가로로 늘리고, 회전 중심과 후광을 낮춘다
   baseGroup.scale.set(isSet() ? 2.25 : 1, 1, isSet() ? 1.25 : 1);
   plate.position.z = isSet() ? 1.07 : 0.853;
@@ -704,6 +709,7 @@ function tick() {
       if (hopY <= 0) { hopY = 0; hopV = hopV < -2 ? -hopV * 0.3 : 0; }
     }
     body.position.y = hopY;
+    if (bodyTick) bodyTick(now / 1000);
   }
 
   if (ambient) {

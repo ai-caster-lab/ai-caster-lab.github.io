@@ -12,7 +12,7 @@ export const ROSTER = {
     top: { motif: 'inventor', name: '망치 발명가' },     // Zeus · 제이스
     jungle: { motif: 'lancer', name: '창기사' },         // Oner · 신 짜오
     mid: { motif: 'emperor', name: '모래의 황제' },      // Faker · 아지르
-    adc: { motif: 'masked', name: '가면 사수' },         // Peyz · 진
+    adc: { motif: 'masked', relic: 'jhin', name: '속삭임과 가면' }, // Peyz · 진 (상징물 진열 샘플)
     support: { motif: 'wanderer', name: '별빛 방랑자' },  // Keria · 바드
   },
   geng: {
