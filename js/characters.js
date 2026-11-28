@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { POSITIONS } from './config.js';
 
 export { POSITIONS };
-export const POSITION_LABEL = { top: 'TOP', jungle: 'JUNGLE', mid: 'MID', adc: 'BOT', support: 'SUPPORT', set: 'TEAM SET' };
+export const POSITION_LABEL = { top: 'TOP', jungle: 'JUNGLE', mid: 'MID', adc: 'ADC', support: 'SUPPORT', set: 'TEAM SET' };
 
 // 팀·포지션별 모티프 (gol.gg 2026 시즌 주력 챔피언 기준)
 export const ROSTER = {
