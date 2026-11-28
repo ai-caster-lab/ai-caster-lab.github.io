@@ -34,18 +34,26 @@ export const TEAMS = {
   none: { name: '없음', sub: '응원하는 팀이 없어요' },
 };
 export const FOCUS_TEAMS = ['t1', 'geng']; // 분석 대상
+// 피규어 포지션 (설문 페이지는 3D 라이브러리를 싣지 않으므로 여기에 둔다)
+export const POSITIONS = ['top', 'jungle', 'mid', 'adc', 'support'];
 
-// [교체] 실험 영상. 지금은 가상 팀(CRIMSON vs ONYX) 데모 영상으로 대신한다.
+// 실험 영상: LCK 공식 유튜브 하이라이트를 임베드해 아래 구간만 재생한다 (원래 소리는 끔).
 // 장면 A = T1에 유리한 장면, 장면 B = 젠지에 유리한 장면. 해설은 neutral(일반)·t1·geng 관점 3종.
-// 지루하지 않게 해설은 영상 시작 1~2초 안에 나오고 끝까지 이어지게 만든다 (클립 20~30초).
+// 구간은 영상 속 경기 시간으로 직접 확인했다 (2026.11.28).
+//   A: 2세트 33:07~33:31, 젠지가 바론을 치는 중 오너의 리 신이 바론 스틸 ("T1 팀이 내셔 남작을 빼앗았습니다!")
+//   B: 3세트 24:16~24:45, 바론 시야를 잡던 T1이 잡히며 연달아 쓰러지고 젠지가 바론을 치기 시작
+// [교체] audio: 장면에 맞춘 AI 해설이 나오기 전까지는 데모 해설 음성으로 임시 연결해 둔다.
+//   해설은 영상 시작 1~2초 안에 나오고 끝까지 이어지게 만든다.
 export const STIMULI = {
-  A: { neutral: 'media/demo_neutral.mp4', t1: 'media/demo_t1.mp4', geng: 'media/demo_geng.mp4' },
-  B: { neutral: 'media/demo_neutral.mp4', t1: 'media/demo_t1.mp4', geng: 'media/demo_geng.mp4' },
+  A: { youtube: 'oKX2JnXumc0', start: 547, end: 571, source: '2026.05.16 T1 vs Gen.G 2세트',
+       audio: { neutral: 'media/audio_neutral.mp3', t1: 'media/audio_t1.mp3', geng: 'media/audio_geng.mp3' } },
+  B: { youtube: '3d75R9puc6E', start: 397, end: 426, source: '2026.05.16 T1 vs Gen.G 3세트',
+       audio: { neutral: 'media/audio_neutral.mp3', t1: 'media/audio_t1.mp3', geng: 'media/audio_geng.mp3' } },
 };
-// [교체] 장면별 내용 확인 문항 (주의해서 봤는지 확인)
+// 장면별 내용 확인 문항 (주의해서 봤는지 확인)
 export const SCENE_CHECK = {
-  A: { q: '영상에서 오브젝트를 가져간 팀은?', options: ['CRIMSON', 'ONYX', '잘 모르겠다'], answer: 'ONYX' },
-  B: { q: '영상에서 오브젝트를 가져간 팀은?', options: ['CRIMSON', 'ONYX', '잘 모르겠다'], answer: 'ONYX' },
+  A: { q: '이 장면에서 바론을 가져간 팀은?', options: ['T1', '젠지', '잘 모르겠다'], answer: 'T1' },
+  B: { q: '이 장면에서 한타를 이긴 팀은?', options: ['T1', '젠지', '잘 모르겠다'], answer: '젠지' },
 };
 
 // 관점 표시 문구 (집단 B에게만 영상 위에 보임)

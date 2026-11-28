@@ -13,46 +13,48 @@ function m(geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
 const tube = (pts, r, mat) => m(new G.TubeGeometry(new G.CatmullRomCurve3(pts.map(p => new G.Vector3(...p))), 48, r, 10), mat);
 
 const RELICS = {
-  // T1 BOT (Peyz · 진): 웃는 도자기 가면 + 장식 장총 '속삭임' + 떠 있는 탄환 4발 (마지막 한 발은 붉게)
+  // T1 BOT (Peyz · 진): 은빛 각진 가면 흉상 + 장식 장총 '속삭임' + 떠 있는 탄환 4발 (마지막 한 발은 붉게)
   jhin(g, mat) {
-    const porcelain = new G.MeshPhysicalMaterial({ color: '#f2ede3', roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.06, side: G.DoubleSide });
+    const porcelain = new G.MeshPhysicalMaterial({ color: '#efe9dd', roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.06, side: G.DoubleSide }); // 개머리판
     const ink = new G.MeshStandardMaterial({ color: '#141317', roughness: 0.6 });
     const steel = new G.MeshPhysicalMaterial({ color: '#2a2b31', metalness: 0.9, roughness: 0.28, clearcoat: 0.6 });
     const gold = mat.accent;
     const red = mat.main;
 
-    // ----- 가면 -----
+    // ----- 가면 흉상 (공식 일러스트 참고) -----
+    // 은빛 금속 가면이 여러 면으로 각진 형태, 가운데 세로 능선과 이마의 뾰족한 꼭짓점,
+    // 비스듬히 찢어진 눈, 입가의 세로 홈과 비웃는 듯한 턱선, 어두운 후드, 붉은 스카프와 초록 보석 장식
+    const silver = new G.MeshPhysicalMaterial({ color: '#cdd2d9', metalness: 0.6, roughness: 0.3, clearcoat: 0.7, flatShading: true, side: G.DoubleSide });
+    const seam = new G.MeshStandardMaterial({ color: '#4a4d55', roughness: 0.5 });
+    const cloth = new G.MeshStandardMaterial({ color: '#211c22', roughness: 0.9 });
     const mask = new G.Group();
-    const face = m(new G.SphereGeometry(0.55, 64, 40, 0, Math.PI, 0.14, Math.PI * 0.78), porcelain);
-    face.scale.set(0.82, 1.12, 0.66);
+    const face = m(new G.SphereGeometry(0.55, 10, 8, 0, Math.PI, 0.1, Math.PI * 0.8), silver); // 적은 면으로 각지게
+    face.scale.set(0.82, 1.2, 0.74);
     mask.add(face);
+    mask.add(m(new G.BoxGeometry(0.06, 0.66, 0.06), silver, 0, 0.1, 0.39, -0.12));            // 가운데 세로 능선
+    mask.add(m(new G.ConeGeometry(0.09, 0.26, 4), silver, 0, 0.66, 0.16, -0.25, Math.PI / 4)); // 이마 꼭짓점
     for (const s of [-1, 1]) {
-      const eye = m(new G.CircleGeometry(0.085, 32), ink, 0.165 * s, 0.07, 0.345, 0, 0.42 * s, -0.25 * s);
-      eye.scale.set(1.35, 0.75, 1);
-      mask.add(eye);
-      const rimEye = m(new G.TorusGeometry(0.1, 0.012, 8, 40), gold, 0.165 * s, 0.07, 0.35, 0, 0.42 * s, -0.25 * s);
-      rimEye.scale.set(1.3, 0.78, 1);
-      mask.add(rimEye);
+      mask.add(tube([[0, 0.62, 0.22], [0.14 * s, 0.4, 0.36], [0.33 * s, 0.25, 0.27]], 0.009, seam));       // 이마 판 이음선
+      mask.add(m(new G.BoxGeometry(0.21, 0.04, 0.04), ink, 0.17 * s, 0.1, 0.37, 0, 0.38 * s, 0.28 * s)); // 비스듬한 눈 틈 (안쪽이 낮은 성난 눈매)
+      mask.add(tube([[0.27 * s, 0.05, 0.3], [0.3 * s, -0.12, 0.29], [0.2 * s, -0.33, 0.33]], 0.009, seam)); // 광대 판 이음선
     }
-    mask.add(m(new G.BoxGeometry(0.06, 0.2, 0.06), porcelain, 0, -0.05, 0.37, -0.25)); // 콧날
-    // 길게 찢어진 미소 (새겨진 선) + 양 끝 보조개
-    const smile = m(new G.TorusGeometry(0.22, 0.014, 8, 48, Math.PI * 0.9), ink, 0, -0.08, 0.3, -0.2, 0, Math.PI + Math.PI * 0.05);
-    smile.scale.set(1.05, 0.55, 1);
-    mask.add(smile);
-    for (const s of [-1, 1]) mask.add(m(new G.SphereGeometry(0.018, 10, 8), ink, 0.225 * s, -0.08, 0.31));
-    // 이마의 금 장식: 가운데 붉은 보석에서 눈썹선을 따라 퍼지는 금선
-    const gem = m(new G.OctahedronGeometry(0.06), red, 0, 0.36, 0.3);
-    gem.scale.set(0.8, 1.4, 0.6);
-    mask.add(gem);
-    for (const s of [-1, 1]) {
-      mask.add(tube([[0.03 * s, 0.36, 0.31], [0.15 * s, 0.3, 0.32], [0.3 * s, 0.25, 0.25], [0.42 * s, 0.12, 0.1]], 0.014, gold));
-      mask.add(tube([[0.03 * s, 0.4, 0.29], [0.12 * s, 0.47, 0.25], [0.22 * s, 0.46, 0.2]], 0.01, gold));
-    }
-    mask.add(m(new G.TorusGeometry(0.5, 0.016, 8, 80, Math.PI * 0.86), gold, 0, 0.0, 0.05, 0, 0, Math.PI * 0.07)); // 가장자리 금테
-    mask.children.at(-1).scale.set(0.84, 1.12, 1);
-    for (const s of [-1, 1]) mask.add(m(new G.BoxGeometry(0.05, 0.42, 0.01), red, 0.32 * s, -0.25, -0.18, 0.3, 0, 0.18 * s)); // 뒤로 늘어진 붉은 끈
-    mask.position.set(0, 1.98, 0.05);
-    mask.rotation.set(-0.08, -0.25, 0.04);
+    mask.add(m(new G.SphereGeometry(0.018, 10, 8), new G.MeshStandardMaterial({ color: '#ff7a3d', emissive: '#ff4a1f', emissiveIntensity: 2 }), 0.17, 0.1, 0.39)); // 틈 사이로 보이는 눈빛
+    mask.add(tube([[-0.29, -0.2, 0.3], [-0.13, -0.37, 0.37], [0.13, -0.37, 0.37], [0.29, -0.2, 0.3]], 0.011, seam)); // 비웃는 턱선
+    for (let i = -2; i <= 2; i++) mask.add(m(new G.BoxGeometry(0.014, 0.12, 0.02), ink, i * 0.05, -0.3, 0.38)); // 입가의 세로 홈
+    const hood = m(new G.SphereGeometry(0.62, 32, 20, Math.PI, Math.PI, 0, Math.PI * 0.72), cloth, 0, 0.08, 0.02); // 뒤쪽 반만 덮는 후드
+    hood.scale.set(0.95, 1.15, 0.9);
+    mask.add(hood);
+    const brim = m(new G.TorusGeometry(0.5, 0.05, 10, 48, Math.PI), cloth, 0, 0.12, 0.08, 0, 0, 0); // 얼굴을 감싸는 후드 테두리
+    brim.scale.set(0.95, 1.25, 1);
+    mask.add(brim);
+    const scarf = m(new G.TorusGeometry(0.34, 0.08, 12, 40), red, 0, -0.58, 0, Math.PI / 2 - 0.12); // 붉은 스카프
+    scarf.scale.set(1.1, 1, 0.55);
+    mask.add(scarf);
+    mask.add(m(new G.BoxGeometry(0.14, 0.42, 0.03), red, 0.18, -0.8, 0.2, 0.2, 0, 0.15));
+    mask.add(m(new G.BoxGeometry(0.22, 0.07, 0.05), gold, -0.12, -0.66, 0.4, 0.2, 0, -0.2)); // 금 장식 걸쇠
+    mask.add(m(new G.OctahedronGeometry(0.05), new G.MeshPhysicalMaterial({ color: '#18c27a', metalness: 0.2, roughness: 0.1, clearcoat: 1 }), -0.12, -0.66, 0.45));
+    mask.position.set(0, 2.0, 0.05);
+    mask.rotation.set(-0.05, -0.25, 0.03);
     g.add(mask);
 
     // ----- 장총 '속삭임' -----
@@ -106,7 +108,7 @@ const RELICS = {
     g.add(bullets);
 
     g.userData.tick = t => { // 둥실 떠 있는 움직임
-      mask.position.y = 1.98 + Math.sin(t * 1.3) * 0.045;
+      mask.position.y = 2.0 + Math.sin(t * 1.3) * 0.045;
       bullets.rotation.z = Math.sin(t * 0.6) * 0.07;
       bullets.children.forEach((b, i) => { b.position.y = b.userData.y + Math.sin(t * 1.6 + i) * 0.035; });
     };

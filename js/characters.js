@@ -2,8 +2,9 @@
 // 각 선수의 2026 시즌 주력 챔피언 분위기를 빌린 오리지널 캐릭터이며, 실존 선수의 얼굴·이름은 쓰지 않는다.
 // 좌표 기준: 받침대 윗면 y = 0.18, 머리 중심 y ≈ 1.72
 import * as THREE from 'three';
+import { POSITIONS } from './config.js';
 
-export const POSITIONS = ['top', 'jungle', 'mid', 'adc', 'support'];
+export { POSITIONS };
 export const POSITION_LABEL = { top: 'TOP', jungle: 'JUNGLE', mid: 'MID', adc: 'BOT', support: 'SUPPORT', set: 'TEAM SET' };
 
 // 팀·포지션별 모티프 (gol.gg 2026 시즌 주력 챔피언 기준)
@@ -12,7 +13,7 @@ export const ROSTER = {
     top: { motif: 'inventor', name: '망치 발명가' },     // Zeus · 제이스
     jungle: { motif: 'lancer', name: '창기사' },         // Oner · 신 짜오
     mid: { motif: 'emperor', name: '모래의 황제' },      // Faker · 아지르
-    adc: { motif: 'masked', relic: 'jhin', name: '속삭임과 가면' }, // Peyz · 진 (상징물 진열 샘플)
+    adc: { motif: 'masked', relic: 'jhin', name: '진의 가면과 네 번째 탄환' }, // Peyz · 진 (상징물 진열 샘플)
     support: { motif: 'wanderer', name: '별빛 방랑자' },  // Keria · 바드
   },
   geng: {

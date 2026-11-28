@@ -187,8 +187,9 @@ function paintPlate() {
   g.fillStyle = '#0b0b0e'; g.fillRect(0, 0, 512, 96);
   g.strokeStyle = fig().accent; g.lineWidth = 6; g.strokeRect(5, 5, 502, 86);
   g.fillStyle = fig().accent;
-  g.font = '800 44px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(`No.${String(state.no || 0).padStart(2, '0')}${firstEdition() ? ' · 초판' : ''}`, 256, 50);
+  g.font = '800 34px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const posTxt = state.pos ? (isSet() ? 'TEAM SET' : POSITION_LABEL[state.pos]) : '';
+  g.fillText(`${TEAMS[state.team].name} · ${posTxt} · No.${String(state.no || 0).padStart(2, '0')}${firstEdition() ? ' 초판' : ''}`, 256, 50);
   plateTex.needsUpdate = true;
 }
 
@@ -203,7 +204,7 @@ function paintStamp() {
   g.strokeStyle = fig().accent; g.lineWidth = 8;
   g.beginPath(); g.arc(256, 256, 236, 0, Math.PI * 2); g.stroke();
   g.fillStyle = fig().accent; g.textAlign = 'center';
-  g.font = '700 34px system-ui, sans-serif'; g.fillText('HAI RESEARCH EDITION', 256, 170);
+  g.font = '700 34px system-ui, sans-serif'; g.fillText(`${TEAMS[state.team].name} · HAI RESEARCH EDITION`, 256, 170);
   g.font = '900 96px system-ui, sans-serif'; g.fillText(`No.${String(state.no || 0).padStart(2, '0')}`, 256, 285);
   g.font = '600 30px system-ui, sans-serif'; g.fillText(`${TIERS.find(t => t.key === state.tier)?.label || ''}${firstEdition() ? ' · FIRST EDITION' : ''} · 2026`, 256, 350);
   g.fillStyle = 'rgba(255,255,255,.45)'; g.font = '400 22px system-ui, sans-serif';
@@ -517,32 +518,12 @@ function reveal(instant) {
 }
 document.getElementById('openBtn').addEventListener('click', tapCapsule);
 
-// ---------- 팀·도색 UI ----------
-const swatchBox = document.getElementById('swatches');
-function renderSwatches() {
-  swatchBox.innerHTML = '';
-  for (const c of fig().swatches) {
-    const b = document.createElement('button');
-    b.style.background = c;
-    b.setAttribute('aria-label', '색 ' + c);
-    if (c.toLowerCase() === state.color.toLowerCase()) b.classList.add('on');
-    b.addEventListener('click', () => { state.color = c; refreshAll(); });
-    swatchBox.appendChild(b);
-  }
-  document.getElementById('customColor').value = state.color;
-}
-document.getElementById('customColor').addEventListener('input', e => { state.color = e.target.value; refreshAll(); });
-document.querySelectorAll('#teamSeg button').forEach(b => b.addEventListener('click', () => {
-  state.team = b.dataset.team;
-  state.color = fig().main;
-  refreshAll();
-}));
+// 상징물은 색 자체가 정체성이라 자유 도색과 팀 바꾸기는 두지 않는다. 팀 색은 정해진 자리(끈·보석·빛)에만 쓴다.
 
 function refreshAll() {
   if (!state.color) state.color = fig().main;
   if (state.pos) rebuildBody();
   document.getElementById('figTitle').textContent = state.pos ? figTitle() : '';
-  document.querySelectorAll('#teamSeg button').forEach(b => b.classList.toggle('on', b.dataset.team === state.team));
   // 번호 = 설문을 끝낸 순서. 인원 제한은 없고, 먼저 마친 40명(모집 목표)은 '초판'으로 표시한다
   document.getElementById('serial').textContent = state.no ? `${state.no}번째 참여${firstEdition() ? ' · 초판' : ''}` : '참여 기념';
   document.getElementById('serialNote').textContent = !state.no ? ''
@@ -554,7 +535,6 @@ function refreshAll() {
   paintBackground();
   paintPlate();
   paintStamp();
-  renderSwatches();
 }
 
 // ---------- 저장 ----------

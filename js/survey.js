@@ -1,6 +1,5 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
-import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK } from './config.js';
-import { POSITIONS } from './characters.js';
+import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js';
 import * as store from './store.js';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
@@ -219,7 +218,7 @@ const screens = {
       next.disabled = true; next.textContent = '피규어 준비 중…';
       try {
         const { no, tier } = await store.claimFigure(S.id);
-        const team = FOCUS_TEAMS.includes(S.team) ? S.team : 't1';
+        const team = FOCUS_TEAMS.includes(S.team) ? S.team : (Math.random() < 0.5 ? 't1' : 'geng');
         const color = TEAMS[team].figure.main.slice(1);
         // 레전더리는 팀 세트, 노멀·레어는 다섯 포지션 중 하나를 무작위로
         const pos = tier === 'legendary' ? 'set' : POSITIONS[Math.floor(Math.random() * POSITIONS.length)];
@@ -235,9 +234,24 @@ const screens = {
   },
 };
 
-// 영상 화면: 끝까지 봐야 다음으로. 앞으로 건너뛰기는 막는다.
+// 영상 화면: LCK 공식 유튜브 영상을 임베드해 해당 구간만, 원래 소리는 끄고 재생하고
+// 그 위에 AI 해설 오디오를 맞춰 튼다. 영상을 내려받거나 다시 올리지 않는다.
+// 끝까지 봐야 다음으로 넘어갈 수 있고, 플레이어 조작은 막아 앞으로 건너뛸 수 없다.
+let ytReady = null;
+function loadYouTube() {
+  if (!ytReady) ytReady = new Promise((resolve, reject) => {
+    window.onYouTubeIframeAPIReady = () => resolve(window.YT);
+    const sc = document.createElement('script');
+    sc.src = 'https://www.youtube.com/iframe_api';
+    sc.onerror = reject;
+    document.head.appendChild(sc);
+  });
+  return ytReady;
+}
+
 function clip(i) {
   const { scene, version } = S.plan[i];
+  const stim = STIMULI[scene];
   const showLabel = S.cell.label === 1;
   app.innerHTML = `<section class="screen">
     <div class="kicker">ROUND ${i + 1} / 2</div>
@@ -245,43 +259,84 @@ function clip(i) {
     <p class="muted">🔊 소리를 켜고 끝까지 봐 주세요. 영상이 끝나면 다음으로 넘어갈 수 있어요.</p>
     <div class="bc-bar"><span class="live"><i></i>REPLAY</span>${showLabel ? `<span class="label">${LABELS[version]}</span>` : ''}</div>
     <div class="broadcast">
-      <video id="vid" playsinline webkit-playsinline preload="auto" src="${STIMULI[scene][version]}"></video>
-      <button type="button" class="play" id="play"><div><span>▶</span><em>탭해서 재생</em></div></button>
+      <div id="yt"></div>
+      <div class="yt-shield" id="shield"></div>
+      <button type="button" class="play" id="play"><div><span>▶</span><em>영상 불러오는 중…</em></div></button>
       <div class="vbar"><div id="vfill"></div></div>
     </div>
+    <p class="source">영상 출처: LCK 공식 유튜브 (${stim.source}) · 원래 중계 음성 대신 연구용 AI 해설을 들려 드려요.<br>라이엇 게임즈의 지식재산 이용 정책에 따라 사용했으며, 라이엇 게임즈·LCK의 후원을 받지 않은 학술 연구입니다.</p>
   </section>${nextButton('평가하러 가기')}`;
-  const v = document.getElementById('vid');
   const play = document.getElementById('play');
+  const em = play.querySelector('em');
   const fill = document.getElementById('vfill');
   const next = document.getElementById('next');
-  const stat = S.video[i] = S.video[i] || { scene, version, plays: 0, pauses: 0, seekBlocked: 0, ended: false };
-  let maxT = 0;
-  next.disabled = !stat.ended && !S.fast;
+  const audio = new Audio(stim.audio[version]);
+  audio.preload = 'auto';
+  const stat = S.video[i] = S.video[i] || { scene, version, plays: 0, pauses: 0, ended: false };
+  const len = stim.end - stim.start;
+  let player = null, playing = false, timer = null, done = stat.ended;
+  // 유튜브 자동 자막에는 원래 중계진의 말이 나오므로 끈다
+  const hideCaptions = () => { try { player.unloadModule('captions'); player.unloadModule('cc'); } catch { /* 자막 모듈이 없으면 무시 */ } };
+  next.disabled = !done && !S.fast;
 
-  play.addEventListener('click', () => {
-    v.play().then(() => { play.classList.add('hidden'); stat.plays++; }).catch(() => { play.querySelector('em').textContent = '다시 탭해 주세요'; });
-  });
-  v.addEventListener('click', () => { if (!v.paused) { v.pause(); } });
-  v.addEventListener('pause', () => {
-    if (v.ended) return;
-    stat.pauses++;
-    play.classList.remove('hidden');
-    play.querySelector('em').textContent = '탭해서 이어서 재생';
-  });
-  v.addEventListener('timeupdate', () => {
-    if (v.currentTime > maxT + 1.2) { v.currentTime = maxT; stat.seekBlocked++; return; }
-    maxT = Math.max(maxT, v.currentTime);
-    fill.style.width = `${(v.currentTime / (v.duration || 1)) * 100}%`;
-  });
-  v.addEventListener('ended', () => {
-    stat.ended = true; stat.duration = v.duration;
+  const finish = () => {
+    if (done) return;
+    done = stat.ended = true;
+    playing = false;
+    player.pauseVideo(); audio.pause();
     next.disabled = false;
     play.classList.remove('hidden');
     play.querySelector('span').textContent = '↺';
-    play.querySelector('em').textContent = '다시 보기';
+    em.textContent = '다시 보기';
     persist();
+  };
+  // 영상 시간에 맞춰 해설 오디오를 계속 맞춘다 (0.3초 넘게 어긋나면 당겨 맞춤)
+  const sync = () => {
+    if (!player || !player.getCurrentTime) return;
+    const t = player.getCurrentTime() - stim.start;
+    fill.style.width = `${Math.max(0, Math.min(1, t / len)) * 100}%`;
+    if (playing && Math.abs(audio.currentTime - t) > 0.3 && t >= 0 && t < audio.duration) audio.currentTime = t;
+    if (t >= len - 0.15) finish();
+  };
+
+  loadYouTube().then(YT => {
+    player = new YT.Player('yt', {
+      videoId: stim.youtube,
+      playerVars: { start: stim.start, end: stim.end, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, modestbranding: 1, mute: 1, cc_load_policy: 0, origin: location.origin },
+      events: {
+        onReady: () => { player.mute(); hideCaptions(); em.textContent = done ? '다시 보기' : '탭해서 재생'; },
+        onStateChange: e => {
+          if (e.data === YT.PlayerState.PLAYING) {
+            playing = true; play.classList.add('hidden'); hideCaptions();
+            audio.play().catch(() => {});
+            clearInterval(timer); timer = setInterval(sync, 200);
+          } else if (e.data === YT.PlayerState.BUFFERING || e.data === YT.PlayerState.PAUSED) {
+            playing = false; audio.pause();
+          } else if (e.data === YT.PlayerState.ENDED) {
+            finish();
+          }
+        },
+        onError: () => { em.textContent = '영상을 불러오지 못했어요. 새로고침해 주세요'; },
+      },
+    });
+  }).catch(() => { em.textContent = '영상을 불러오지 못했어요. 새로고침해 주세요'; });
+
+  play.addEventListener('click', () => {
+    if (!player || !player.playVideo) return;
+    // 휴대폰은 사용자가 누른 순간에만 소리를 낼 수 있어, 여기서 오디오를 한 번 깨워 둔다
+    audio.play().then(() => { if (!playing) audio.pause(); }).catch(() => {});
+    if (done) { done = false; stat.replays = (stat.replays || 0) + 1; player.seekTo(stim.start, true); audio.currentTime = 0; }
+    else stat.plays++;
+    player.playVideo();
   });
-  next.addEventListener('click', () => { v.pause(); go(`rate${i}`); });
+  document.getElementById('shield').addEventListener('click', () => { // 영상을 누르면 일시정지
+    if (playing && !done) { player.pauseVideo(); stat.pauses++; play.classList.remove('hidden'); em.textContent = '탭해서 이어서 재생'; }
+  });
+  next.addEventListener('click', () => {
+    clearInterval(timer); audio.pause();
+    if (player && player.destroy) player.destroy();
+    go(`rate${i}`);
+  });
 }
 
 // 평가 화면: 재미 3 · 신뢰 3 · 편향 지각 · 내용 확인 (+ 두 번째에는 주의 확인 문항)
