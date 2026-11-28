@@ -41,6 +41,7 @@ export const POSITIONS = ['top', 'jungle', 'mid', 'adc', 'support'];
 //   file: 파일 위치 (models/ 폴더) · rotY: 앞쪽이 정면을 보도록 돌릴 각도(도) · height: 높이 (기본 2.0) · lift: 받침대에서 띄울 높이
 //   예) t1_adc: { file: 'models/t1_adc.glb', rotY: 0, height: 2.0 },
 export const MODELS = {
+  t1_adc: { file: 'models/t1_adc.glb', rotY: 0, height: 1.9 }, // 진: 은빛 가면 + 장총 + 탄환 4발 (2026.11.28)
 };
 // 3D 모델을 만든 도구 (피규어 화면 아래에 표시). 무료 요금제 결과물은 출처 표시가 필요한 경우가 있다
 export const MODEL_CREDIT = '';
