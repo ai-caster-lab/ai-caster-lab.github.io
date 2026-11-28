@@ -88,12 +88,12 @@ function pvLoad() {
   const st = STIMULI[pv.scene];
   pvAudio.src = st.audio[pv.view];
   document.getElementById('pvInfo').textContent = `${st.source} · ${st.start}~${st.end}초 · 해설 파일 ${st.audio[pv.view]}`;
-  const vars = { start: Math.floor(st.start), end: Math.ceil(st.end), controls: 0, disablekb: 1, rel: 0, playsinline: 1, mute: 1, cc_load_policy: 0, iv_load_policy: 3, origin: location.origin };
+  const vars = { start: Math.floor(st.start), end: Math.ceil(st.end), controls: 0, disablekb: 1, rel: 0, playsinline: 1, mute: 1, cc_load_policy: 0, cc_lang_pref: 'zz', hl: 'ko', iv_load_policy: 3, origin: location.origin };
   if (pvPlayer) { pvPlayer.destroy(); pvPlayer = null; }
   loadYT().then(YT => {
     pvYT = YT;
     pvPlayer = new YT.Player('pvYt', { videoId: st.youtube, playerVars: vars, events: {
-      onReady: () => { pvPlayer.mute(); try { pvPlayer.unloadModule('captions'); } catch { /* 없음 */ } },
+      onReady: () => { pvPlayer.mute(); pvHideCc(); },
       onStateChange: e => {
         if (e.data === YT.PlayerState.PLAYING) { pvAudio.play().catch(() => {}); clearInterval(pvTimer); pvTimer = setInterval(pvSync, 200); }
         else if (e.data !== YT.PlayerState.BUFFERING) { pvAudio.pause(); }
@@ -102,9 +102,14 @@ function pvLoad() {
     } });
   });
 }
+function pvHideCc() {
+  try { pvPlayer.setOption('captions', 'track', {}); } catch { /* 없음 */ }
+  try { pvPlayer.unloadModule('captions'); pvPlayer.unloadModule('cc'); } catch { /* 없음 */ }
+}
 function pvSync() {
   if (!pvPlayer || !pvPlayer.getCurrentTime) return;
   const st = STIMULI[pv.scene], t = pvPlayer.getCurrentTime() - st.start;
+  if (t < 4) pvHideCc();
   if (Math.abs(pvAudio.currentTime - t) > 0.3 && t >= 0 && t < pvAudio.duration) pvAudio.currentTime = t;
   if (t >= st.end - st.start - 0.15) { pvPlayer.pauseVideo(); pvAudio.pause(); clearInterval(pvTimer); }
 }

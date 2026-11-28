@@ -276,7 +276,11 @@ function clip(i) {
   const len = stim.end - stim.start;
   let player = null, playing = false, timer = null, done = stat.ended;
   // 유튜브 자동 자막에는 원래 중계진의 말이 나오므로 끈다
-  const hideCaptions = () => { try { player.unloadModule('captions'); player.unloadModule('cc'); } catch { /* 자막 모듈이 없으면 무시 */ } };
+  // 유튜브 계정에서 '자막 항상 표시'를 켜 둔 사람은 재생 중에 자막이 다시 붙을 수 있어, 재생하는 동안 계속 끈다
+  const hideCaptions = () => {
+    try { player.setOption('captions', 'track', {}); } catch { /* 자막이 없으면 무시 */ }
+    try { player.unloadModule('captions'); player.unloadModule('cc'); } catch { /* 자막 모듈이 없으면 무시 */ }
+  };
   next.disabled = !done && !S.fast;
 
   const finish = () => {
@@ -294,6 +298,7 @@ function clip(i) {
   const sync = () => {
     if (!player || !player.getCurrentTime) return;
     const t = player.getCurrentTime() - stim.start;
+    if (playing && t < 4) hideCaptions(); // 처음 몇 초 동안 자막이 늦게 붙는 경우까지 막는다
     fill.style.width = `${Math.max(0, Math.min(1, t / len)) * 100}%`;
     if (playing && Math.abs(audio.currentTime - t) > 0.3 && t >= 0 && t < audio.duration) audio.currentTime = t;
     if (t >= len - 0.15) finish();
@@ -302,7 +307,7 @@ function clip(i) {
   loadYouTube().then(YT => {
     player = new YT.Player('yt', {
       videoId: stim.youtube,
-      playerVars: { start: Math.floor(stim.start), end: Math.ceil(stim.end), controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, modestbranding: 1, mute: 1, cc_load_policy: 0, origin: location.origin },
+      playerVars: { start: Math.floor(stim.start), end: Math.ceil(stim.end), controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, modestbranding: 1, mute: 1, cc_load_policy: 0, cc_lang_pref: 'zz', hl: 'ko', origin: location.origin },
       events: {
         onReady: () => { player.mute(); hideCaptions(); em.textContent = done ? '다시 보기' : '탭해서 재생'; },
         onStateChange: e => {

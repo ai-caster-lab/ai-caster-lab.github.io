@@ -58,7 +58,8 @@ export const MODEL_CREDIT = '';
 // audio: 장면별 AI 해설 (ElevenLabs v4 · SK 음성, 2026.11.29). 만드는 법: 05_제작스크립트/make_experiment_audio.py
 //   해설은 영상 시작 1~2초 안에 나오고 끝까지 이어지게 만든다.
 export const STIMULI = {
-  A: { youtube: 'oKX2JnXumc0', start: 547, end: 571, source: '2026.05.16 T1 vs Gen.G 2세트',
+  // A는 바론 스틸(16.9초) 뒤 반응 대사가 끝날 시간을 주려고 572.5초까지 (571~576초 사이 편집 컷 없음 확인)
+  A: { youtube: 'oKX2JnXumc0', start: 547, end: 572.5, source: '2026.05.16 T1 vs Gen.G 2세트',
        audio: { neutral: 'media/A_neutral.mp3', t1: 'media/A_t1.mp3', geng: 'media/A_geng.mp3' } },
   // B는 424.5~425초 사이에 하이라이트 편집 컷(24:43 → 27:02)이 있어 그 전인 424.3초에 끊는다
   B: { youtube: '3d75R9puc6E', start: 397, end: 424.3, source: '2026.05.16 T1 vs Gen.G 3세트',
