@@ -55,14 +55,14 @@ export const MODEL_CREDIT = '';
 // 구간은 영상 속 경기 시간으로 직접 확인했다 (2026.11.28).
 //   A: 2세트 33:07~33:31, 젠지가 바론을 치는 중 오너의 리 신이 바론 스틸 ("T1 팀이 내셔 남작을 빼앗았습니다!")
 //   B: 3세트 24:16~24:43, 9.4K 앞선 T1이 바론 주변에서 싸움을 열지만 젠지가 역공해 한타 승리 (상세: 05_제작스크립트/해설대본_2장면.md)
-// [교체] audio: 장면에 맞춘 AI 해설이 나오기 전까지는 데모 해설 음성으로 임시 연결해 둔다.
+// audio: 장면별 AI 해설 (ElevenLabs v4 · SK 음성, 2026.11.29). 만드는 법: 05_제작스크립트/make_experiment_audio.py
 //   해설은 영상 시작 1~2초 안에 나오고 끝까지 이어지게 만든다.
 export const STIMULI = {
   A: { youtube: 'oKX2JnXumc0', start: 547, end: 571, source: '2026.05.16 T1 vs Gen.G 2세트',
-       audio: { neutral: 'media/audio_neutral.mp3', t1: 'media/audio_t1.mp3', geng: 'media/audio_geng.mp3' } },
+       audio: { neutral: 'media/A_neutral.mp3', t1: 'media/A_t1.mp3', geng: 'media/A_geng.mp3' } },
   // B는 424.5~425초 사이에 하이라이트 편집 컷(24:43 → 27:02)이 있어 그 전인 424.3초에 끊는다
   B: { youtube: '3d75R9puc6E', start: 397, end: 424.3, source: '2026.05.16 T1 vs Gen.G 3세트',
-       audio: { neutral: 'media/audio_neutral.mp3', t1: 'media/audio_t1.mp3', geng: 'media/audio_geng.mp3' } },
+       audio: { neutral: 'media/B_neutral.mp3', t1: 'media/B_t1.mp3', geng: 'media/B_geng.mp3' } },
 };
 // 장면별 내용 확인 문항 (주의해서 봤는지 확인)
 export const SCENE_CHECK = {

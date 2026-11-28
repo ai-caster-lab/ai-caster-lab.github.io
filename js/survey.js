@@ -264,7 +264,7 @@ function clip(i) {
       <button type="button" class="play" id="play"><div><span>▶</span><em>영상 불러오는 중…</em></div></button>
       <div class="vbar"><div id="vfill"></div></div>
     </div>
-    <p class="source">영상 출처: LCK 공식 유튜브 (${stim.source}) · 원래 중계 음성 대신 연구용 AI 해설을 들려 드려요.<br>라이엇 게임즈의 지식재산 이용 정책에 따라 사용했으며, 라이엇 게임즈·LCK의 후원을 받지 않은 학술 연구입니다.</p>
+    <p class="source">영상 출처: LCK 공식 유튜브 (${stim.source}) · 원래 중계 음성 대신 연구용 AI 해설(음성 생성: ElevenLabs)을 들려 드려요.<br>라이엇 게임즈의 지식재산 이용 정책에 따라 사용했으며, 라이엇 게임즈·LCK의 후원을 받지 않은 학술 연구입니다.</p>
   </section>${nextButton('평가하러 가기')}`;
   const play = document.getElementById('play');
   const em = play.querySelector('em');

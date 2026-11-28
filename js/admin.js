@@ -1,5 +1,5 @@
 // 팀원용 관리자 페이지: 응답 현황, 시험 바로가기, 피규어 미리보기, 이 기기 기록 지우기
-import { SUPABASE, TEAMS, TOTAL } from './config.js';
+import { SUPABASE, TEAMS, TOTAL, STIMULI } from './config.js';
 
 const KEYS = ['hai_survey_session', 'hai_survey_done', 'hai_test_db'];
 const TEAM_NAME = { t1: 'T1', geng: '젠지' };
@@ -72,3 +72,53 @@ document.getElementById('clear').addEventListener('click', () => {
   showLocal();
   document.getElementById('clearMsg').textContent = '지웠어요. 이제 이 기기에서 설문을 처음부터 다시 할 수 있어요. (서버에 저장된 응답은 그대로예요)';
 });
+
+// ---------- 3. 해설 미리 듣기 (설문과 같은 방식: 영상은 음소거, 해설 오디오를 영상 시간에 맞춘다) ----------
+const pv = { scene: 'A', view: 'neutral' };
+const pvAudio = new Audio();
+let pvPlayer = null, pvTimer = null, pvYT = null;
+function loadYT() {
+  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+  return new Promise(res => {
+    window.onYouTubeIframeAPIReady = () => res(window.YT);
+    const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc);
+  });
+}
+function pvLoad() {
+  const st = STIMULI[pv.scene];
+  pvAudio.src = st.audio[pv.view];
+  document.getElementById('pvInfo').textContent = `${st.source} · ${st.start}~${st.end}초 · 해설 파일 ${st.audio[pv.view]}`;
+  const vars = { start: Math.floor(st.start), end: Math.ceil(st.end), controls: 0, disablekb: 1, rel: 0, playsinline: 1, mute: 1, cc_load_policy: 0, iv_load_policy: 3, origin: location.origin };
+  if (pvPlayer) { pvPlayer.destroy(); pvPlayer = null; }
+  loadYT().then(YT => {
+    pvYT = YT;
+    pvPlayer = new YT.Player('pvYt', { videoId: st.youtube, playerVars: vars, events: {
+      onReady: () => { pvPlayer.mute(); try { pvPlayer.unloadModule('captions'); } catch { /* 없음 */ } },
+      onStateChange: e => {
+        if (e.data === YT.PlayerState.PLAYING) { pvAudio.play().catch(() => {}); clearInterval(pvTimer); pvTimer = setInterval(pvSync, 200); }
+        else if (e.data !== YT.PlayerState.BUFFERING) { pvAudio.pause(); }
+        else pvAudio.pause();
+      },
+    } });
+  });
+}
+function pvSync() {
+  if (!pvPlayer || !pvPlayer.getCurrentTime) return;
+  const st = STIMULI[pv.scene], t = pvPlayer.getCurrentTime() - st.start;
+  if (Math.abs(pvAudio.currentTime - t) > 0.3 && t >= 0 && t < pvAudio.duration) pvAudio.currentTime = t;
+  if (t >= st.end - st.start - 0.15) { pvPlayer.pauseVideo(); pvAudio.pause(); clearInterval(pvTimer); }
+}
+for (const [id, key] of [['scenePick', 'scene'], ['viewPick', 'view']]) {
+  document.querySelectorAll(`#${id} .opt`).forEach(b => b.addEventListener('click', () => {
+    pv[key] = b.dataset.v;
+    document.querySelectorAll(`#${id} .opt`).forEach(x => x.classList.toggle('on', x === b));
+    pvAudio.pause(); pvLoad();
+  }));
+}
+document.getElementById('pvPlay').addEventListener('click', () => {
+  if (!pvPlayer) return;
+  pvAudio.currentTime = 0; pvAudio.play().catch(() => {}); pvAudio.pause(); // 휴대폰에서 소리 재생 허락을 받아 둔다
+  pvPlayer.seekTo(STIMULI[pv.scene].start, true); pvPlayer.playVideo();
+});
+document.getElementById('pvStop').addEventListener('click', () => { if (pvPlayer) pvPlayer.pauseVideo(); pvAudio.pause(); });
+pvLoad();

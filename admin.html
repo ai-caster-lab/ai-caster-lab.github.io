@@ -38,7 +38,25 @@
       <a class="btn" href="index.html?retake=1">처음부터 전체<br><small>영상 끝까지</small></a>
     </div>
 
-    <h2>3. 피규어 미리보기</h2>
+    <h2>3. 해설 미리 듣기</h2>
+    <p class="muted">실험과 같은 방식(원래 소리 끔 + AI 해설 동기화)으로 장면과 해설을 골라 들어 봐요. 응답은 저장되지 않아요.</p>
+    <div class="row2" id="scenePick">
+      <button type="button" class="opt on" data-v="A">장면 A (바론 스틸)</button>
+      <button type="button" class="opt" data-v="B">장면 B (젠지 역공)</button>
+    </div>
+    <div class="row2" id="viewPick">
+      <button type="button" class="opt on" data-v="neutral">일반</button>
+      <button type="button" class="opt" data-v="t1">T1 팬</button>
+      <button type="button" class="opt" data-v="geng">젠지 팬</button>
+    </div>
+    <div style="position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden"><div id="pvYt" style="position:absolute;inset:0;width:100%;height:100%"></div></div>
+    <div class="grid" style="margin-top:8px">
+      <button type="button" class="btn main" id="pvPlay">▶ 처음부터 재생</button>
+      <button type="button" class="btn" id="pvStop">■ 멈춤</button>
+    </div>
+    <p class="muted" id="pvInfo"></p>
+
+    <h2>4. 피규어 미리보기</h2>
     <p class="muted">서버 번호를 쓰지 않는 미리보기예요. 실제로는 레전더리 = 팀 세트, 노멀·레어 = 포지션 무작위예요.</p>
     <div class="row2" id="teamPick">
       <button type="button" class="opt on" data-v="t1">T1 (레드)</button>
@@ -66,7 +84,7 @@
       <a class="btn" id="openFigure" href="#">피규어 바로 보기</a>
     </div>
 
-    <h2>4. 이 기기 기록</h2>
+    <h2>5. 이 기기 기록</h2>
     <div class="card"><pre id="local"></pre></div>
     <button type="button" class="btn warn" id="clear" style="width:100%">이 기기의 설문·피규어 기록 지우기</button>
     <p class="muted" id="clearMsg"></p>
