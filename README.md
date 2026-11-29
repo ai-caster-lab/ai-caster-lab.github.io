@@ -56,7 +56,9 @@ HAI 팀 프로젝트 「내 편만 드는 AI 해설자」의 온라인 실험 �
 
 시험 응답은 pilot으로 표시된다. **본 모집 직전에 `supabase/reset_before_launch.sql`을 실행**해 시험 데이터와 피규어 번호를 지우고 No. 01부터 시작한다.
 
-**모집 전 SQL 실행 순서 (Supabase SQL Editor, 각 한 번):** ① `supabase/assign_cell_balance.sql` (칸 배정을 T1·젠지 팬 기준으로 균형) ② 시험이 다 끝난 뒤 `supabase/reset_before_launch.sql`.
+**모집 전 SQL 실행 순서 (Supabase SQL Editor, 각 한 번):** ① `supabase/assign_cell_balance.sql` (칸 배정을 T1·젠지 팬 기준으로 균형) ② `supabase/figure_token.sql` (피규어 인증 링크) ③ 시험이 다 끝난 뒤 `supabase/reset_before_launch.sql`.
+
+**피규어 인증 링크:** 설문을 마치면 `figure.html#f=<토큰>` 링크를 받는다. 피규어 페이지는 이 토큰으로 서버(`get_figure`)에 번호·등급·팀을 물어보고, 맞을 때만 번호·FIRST EDITION 각인과 저장 버튼(카드·360° 영상·3D 파일·내 링크)을 보여 준다. 주소를 고친 링크, 예전 형식 링크, 그냥 연 페이지, 관리자 미리보기는 모두 **SAMPLE 미리보기**(번호 없음, 저장 버튼 대신 설문 참여 안내)로 보인다. 링크에 응답 ID를 넣지 않는 이유: 응답 ID를 알면 남이 그 응답을 철회하거나 덮어쓸 수 있다. `figure_token.sql`을 실행하기 전에는 설문을 마쳐도 SAMPLE로 보인다.
 
 ## 로컬 실행
 ```bash

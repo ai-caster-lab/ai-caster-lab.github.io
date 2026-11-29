@@ -1,7 +1,7 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
-import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=10';
-import * as store from './store.js?v=10';
-import { createCommentary } from './commentary.js?v=10';
+import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=11';
+import * as store from './store.js?v=11';
+import { createCommentary } from './commentary.js?v=11';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
 const SESSION_KEY = 'hai_survey_session';
@@ -218,12 +218,16 @@ const screens = {
     next.addEventListener('click', async () => {
       next.disabled = true; next.textContent = '피규어 준비 중…';
       try {
-        const { no, tier } = await store.claimFigure(S.id);
-        const team = FOCUS_TEAMS.includes(S.team) ? S.team : (Math.random() < 0.5 ? 't1' : 'geng');
-        const color = TEAMS[team].figure.main.slice(1);
-        // 등급과 상관없이 다섯 포지션 중 하나를 무작위로 (팀 세트는 2026.11.29에 없앴다)
-        const pos = POSITIONS[Math.floor(Math.random() * POSITIONS.length)];
-        const hash = `team=${team}&tier=${tier}&pos=${pos}&no=${no}&color=${color}`;
+        const { no, tier, token } = await store.claimFigure(S.id);
+        // 인증 링크: 주소에는 피규어 토큰만 넣고, 번호·등급·팀·포지션은 피규어 페이지가 서버에서 받아 온다
+        // (토큰이 없으면 = 서버에 figure_token.sql을 아직 안 돌렸으면, 예전 방식으로 보내되 페이지가 SAMPLE로 보여 준다)
+        let hash;
+        if (token) hash = `f=${token}`;
+        else {
+          const team = FOCUS_TEAMS.includes(S.team) ? S.team : 't1';
+          const pos = POSITIONS[Math.floor(Math.random() * POSITIONS.length)];
+          hash = `team=${team}&tier=${tier}&pos=${pos}&no=${no}&color=${TEAMS[team].figure.main.slice(1)}`;
+        }
         const url = `figure.html?open=1#${hash}`;
         localStorage.setItem(DONE_KEY, `figure.html#${hash}`);
         location.href = url;

@@ -18,6 +18,7 @@ create table if not exists public.figures (
   response_id uuid primary key references public.responses(id),
   serial integer not null unique,
   tier text not null check (tier in ('legendary', 'rare', 'normal')),
+  token uuid not null unique default gen_random_uuid(), -- 인증 링크용 (응답 ID는 링크에 넣지 않는다)
   created_at timestamptz not null default now()
 );
 
@@ -65,8 +66,9 @@ end;
 $$;
 
 -- 완료한 응답에만 일련번호(완료 순서)와 무작위 등급(레전더리 10%, 레어 30%, 노멀 60%)을 준다
-create or replace function public.claim_figure(p_id uuid)
-returns table (serial int, tier text)
+drop function if exists public.claim_figure(uuid);
+create function public.claim_figure(p_id uuid)
+returns table (serial int, tier text, token uuid)
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
 declare r float := random();
@@ -83,8 +85,15 @@ begin
       case when r < 0.1 then 'legendary' when r < 0.4 then 'rare' else 'normal' end
     );
   end if;
-  return query select f.serial, f.tier from figures f where f.response_id = p_id;
+  return query select f.serial, f.tier, f.token from figures f where f.response_id = p_id;
 end;
+$$;
+
+-- 인증 링크로 피규어 보기: 토큰이 맞을 때만 번호·등급·응원 팀을 돌려준다
+create or replace function public.get_figure(p_token uuid)
+returns table (serial int, tier text, team text)
+language sql stable security definer set search_path = public as $$
+  select f.serial, f.tier, r.team from figures f join responses r on r.id = f.response_id where f.token = p_token;
 $$;
 
 create or replace function public.withdraw_response(p_id uuid)
@@ -94,4 +103,4 @@ language sql security definer set search_path = public as $$
 $$;
 
 grant execute on function public.assign_cell(), public.save_response(uuid, int, int, text, text, jsonb, boolean),
-  public.claim_figure(uuid), public.withdraw_response(uuid) to anon;
+  public.claim_figure(uuid), public.get_figure(uuid), public.withdraw_response(uuid) to anon;

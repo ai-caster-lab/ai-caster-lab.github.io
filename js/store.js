@@ -1,5 +1,5 @@
 // 응답 저장소. Supabase가 설정되어 있으면 서버 함수(schema.sql)를 부르고, 아니면 이 브라우저에만 저장하는 테스트 모드.
-import { SUPABASE } from './config.js?v=10';
+import { SUPABASE } from './config.js?v=11';
 
 export const testMode = !SUPABASE.url || !SUPABASE.anonKey;
 
@@ -55,17 +55,27 @@ export async function saveResponse(s, completed = false) {
 export async function claimFigure(id) {
   if (!testMode) {
     const rows = await rpc('claim_figure', { p_id: id });
-    return { no: rows[0].serial, tier: rows[0].tier };
+    return { no: rows[0].serial, tier: rows[0].tier, token: rows[0].token || null }; // token은 figure_token.sql 실행 후부터
   }
   const db = localDb();
   let f = db.figures.find(x => x.id === id);
   if (!f) {
     const r = Math.random();
-    f = { id, no: db.figures.length + 1, tier: r < 0.1 ? 'legendary' : r < 0.4 ? 'rare' : 'normal' };
+    f = { id, no: db.figures.length + 1, tier: r < 0.1 ? 'legendary' : r < 0.4 ? 'rare' : 'normal', token: crypto.randomUUID() };
     db.figures.push(f);
     saveLocalDb(db);
   }
-  return { no: f.no, tier: f.tier };
+  return { no: f.no, tier: f.tier, token: f.token };
+}
+
+// 인증 링크의 토큰으로 서버에 번호·등급을 물어본다. 없는 토큰이면 null
+export async function getFigure(token) {
+  if (!testMode) {
+    const rows = await rpc('get_figure', { p_token: token });
+    return rows && rows[0] ? { no: rows[0].serial, tier: rows[0].tier, team: rows[0].team } : null;
+  }
+  const f = localDb().figures.find(x => x.token === token);
+  return f ? { no: f.no, tier: f.tier, team: localDb().responses[f.id]?.team || null } : null;
 }
 
 export async function withdraw(id) {

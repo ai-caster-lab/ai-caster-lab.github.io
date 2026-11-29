@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { TEAMS, TOTAL, MODEL_CREDIT } from './config.js?v=10';
-import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js?v=10';
-import { buildRelic } from './relics.js?v=10';
-import { usesModels, loadModel, loadSet, finishModel } from './models.js?v=10';
+import { TEAMS, TOTAL, MODEL_CREDIT } from './config.js?v=11';
+import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js?v=11';
+import { buildRelic } from './relics.js?v=11';
+import { usesModels, loadModel, loadSet, finishModel } from './models.js?v=11';
+import { getFigure } from './store.js?v=11';
 
 const TIERS = [
   { key: 'legendary', label: 'LEGENDARY', p: 0.10 },
@@ -15,27 +16,49 @@ const TIERS = [
 ];
 let PIVOT_Y = 1.25; // 피규어 몸 중심. 이 점을 기준으로 돌려야 위·아래를 자연스럽게 볼 수 있다 (팀 세트는 더 낮다)
 
-// ---------- 상태 (URL 해시에 저장해 '내 링크'로 다시 열 수 있게 함) ----------
-// figure.html?open=1#... 은 설문 직후: 등급·번호는 정해져 있고 캡슐 개봉 연출만 남은 상태
-const state = { team: 't1', tier: null, color: null, no: null, pos: null };
+// ---------- 상태 ----------
+// 인증 링크: figure.html#f=<토큰>. 토큰으로 서버에 번호·등급·팀을 물어봐서, 맞을 때만 진짜 피규어(번호·FIRST EDITION)로 보여 준다.
+//   figure.html?open=1#f=... 은 설문 직후: 캡슐 개봉 연출부터 시작
+// 그 밖의 주소(예전 링크·주소를 고친 링크·그냥 연 페이지·관리자 미리보기)는 모두 'SAMPLE' 미리보기:
+//   번호와 FIRST EDITION 각인이 없고, 저장·링크 버튼 대신 설문 참여 안내가 나온다.
+const state = { team: 't1', tier: null, color: null, no: null, pos: null, token: null, verified: false };
 const fromLink = readHash();
 const openFresh = new URLSearchParams(location.search).get('open') === '1';
 
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
+  const f = h.get('f');
+  if (f && /^[0-9a-f-]{36}$/i.test(f)) { state.token = f.toLowerCase(); return true; }
   if (!h.get('tier')) return false;
+  // 아래는 미리보기 주소(관리자 미리보기 등): 모양만 따르고 번호는 쓰지 않는다
   state.team = TEAMS[h.get('team')]?.figure ? h.get('team') : 't1';
   state.tier = TIERS.some(t => t.key === h.get('tier')) ? h.get('tier') : 'normal';
   state.color = /^[0-9a-f]{6}$/i.test(h.get('color') || '') ? '#' + h.get('color') : null;
-  state.no = Math.max(1, parseInt(h.get('no'), 10) || 1);
+  state.no = null;
   const pos = h.get('pos');
   // 예전 시험 링크의 팀 세트(pos=set)는 무작위 포지션 단품으로 바꿔 보여 준다
   state.pos = POSITIONS.includes(pos) ? pos : POSITIONS[Math.floor(Math.random() * POSITIONS.length)];
   return true;
 }
 function writeHash() {
-  const h = new URLSearchParams({ team: state.team, tier: state.tier, pos: state.pos, color: state.color.slice(1), no: state.no });
-  history.replaceState(null, '', location.pathname + '#' + h.toString());
+  // 인증된 피규어만 '#f=토큰'으로 남긴다 (미리보기 주소는 건드리지 않는다)
+  if (state.verified) history.replaceState(null, '', location.pathname + '#f=' + state.token);
+}
+// 토큰으로 포지션을 정한다 (같은 링크는 언제나 같은 피규어). T1·젠지 팬이 아니면 팀도 토큰으로 정한다
+function fromToken(token) {
+  let h = 0;
+  for (const ch of token) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return { pos: POSITIONS[h % POSITIONS.length], team: (h >>> 7) % 2 ? 'geng' : 't1' };
+}
+async function verify() {
+  try {
+    const f = await getFigure(state.token);
+    if (!f) return false;
+    const d = fromToken(state.token);
+    state.team = TEAMS[f.team]?.figure ? f.team : d.team;
+    state.tier = f.tier; state.no = f.no; state.pos = d.pos; state.color = null; state.verified = true;
+    return true;
+  } catch (err) { console.warn('피규어 확인 실패', err); return false; }
 }
 function rollTier() {
   let r = Math.random();
@@ -47,7 +70,7 @@ const isSet = () => state.pos === 'set';
 const figTitle = () => isSet() ? `${TEAMS[state.team].name} 팀 세트 (5인)` : `${TEAMS[state.team].name} ${POSITION_LABEL[state.pos]} · ${ROSTER[state.team][state.pos].name}`; // 예) T1 JUG · 신 짜오의 양날 창
 // 포지션은 등급과 상관없이 무작위
 const pickPos = () => POSITIONS[Math.floor(Math.random() * POSITIONS.length)];
-const firstEdition = () => state.no > 0 && state.no <= TOTAL; // 모집 목표 인원 안이면 초판
+const firstEdition = () => state.verified && state.no > 0 && state.no <= TOTAL; // 모집 목표 인원 안이면 초판
 
 // ---------- 렌더러·장면 ----------
 const canvas = document.getElementById('stage');
@@ -198,7 +221,7 @@ function paintPlate() {
   g.fillStyle = fig().accent;
   g.textAlign = 'center'; g.textBaseline = 'middle';
   const posTxt = state.pos ? (isSet() ? 'TEAM SET' : POSITION_LABEL[state.pos]) : '';
-  fitText(g, `${TEAMS[state.team].name} ${posTxt} · No.${String(state.no || 0).padStart(2, '0')}`, 256, 50, 460, 800, 36); // 예) T1 JUG · No.02
+  fitText(g, `${TEAMS[state.team].name} ${posTxt} · ${state.verified ? 'No.' + String(state.no).padStart(2, '0') : 'SAMPLE'}`, 256, 50, 460, 800, 36); // 예) T1 JUG · No.02
   plateTex.needsUpdate = true;
 }
 
@@ -215,8 +238,8 @@ function paintStamp() {
   g.beginPath(); g.arc(256, 256, 236, 0, Math.PI * 2); g.stroke();
   g.fillStyle = fig().accent; g.textAlign = 'center'; g.textBaseline = 'middle';
   fitText(g, TEAMS[state.team].name, 256, 165, 300, 800, 44);
-  fitText(g, `No.${String(state.no || 0).padStart(2, '0')}`, 256, 262, 380, 900, 110);
-  fitText(g, `${firstEdition() ? 'FIRST EDITION · ' : ''}2026`, 256, 355, 330, 700, 30);
+  fitText(g, state.verified ? `No.${String(state.no).padStart(2, '0')}` : 'SAMPLE', 256, 262, 380, 900, 110);
+  fitText(g, state.verified ? `${firstEdition() ? 'FIRST EDITION · ' : ''}2026` : 'PREVIEW · 2026', 256, 355, 330, 700, 30);
   stampTex.needsUpdate = true;
 }
 
@@ -412,7 +435,6 @@ function warmUp() {
 function tapCapsule() {
   if (revealed || opening >= 0) return;
   if (!state.tier) { state.tier = rollTier(); state.pos = pickPos(state.tier); } // 시제품 단독 실행일 때만
-  if (!state.no) state.no = Math.floor(Math.random() * TOTAL) + 1;   // 설문을 거치면 서버가 정한 값이 온다
   warmUp();
   taps++;
   capShake = 0.6 + taps * 0.25;
@@ -596,6 +618,7 @@ let recording = null;
 function reveal(instant) {
   revealed = true;
   revealT = instant ? 1 : 0;
+  if (instant) scene.remove(capsule); // 링크로 바로 볼 때는 캡슐 없이
   raysT = instant || state.tier === 'normal' ? 99 : 0;
   document.getElementById('intro').classList.add('hidden');
   document.getElementById('panel').classList.remove('hidden');
@@ -623,8 +646,8 @@ function refreshAll() {
   document.getElementById('figTitle').textContent = state.pos ? figTitle() : '';
   // 번호 = 설문을 끝낸 순서. 인원 제한은 없고, 먼저 마친 40명(모집 목표)은 초판이다.
   // 표기 규칙: 피규어에 새겨지는 표시(배지·바닥 각인·카드)는 영어 FIRST EDITION, 한국어 안내 문장은 '초판'
-  document.getElementById('serial').textContent = state.no ? `No.${String(state.no).padStart(2, '0')}${firstEdition() ? ' · FIRST EDITION' : ''}` : '참여 기념';
-  document.getElementById('serialNote').textContent = !state.no ? ''
+  document.getElementById('serial').textContent = state.verified ? `No.${String(state.no).padStart(2, '0')}${firstEdition() ? ' · FIRST EDITION' : ''}` : 'SAMPLE · 미리보기';
+  document.getElementById('serialNote').textContent = !state.verified ? '설문을 마치면 번호가 새겨진 내 피규어를 받을 수 있어요'
     : firstEdition() ? `연구에 ${state.no}번째로 참여한 분께 발급된 초판 피규어예요`
     : `연구에 ${state.no}번째로 참여한 분께 발급된 피규어예요`;
   applyColors();
@@ -800,13 +823,34 @@ function tick() {
 }
 
 // ---------- 시작 ----------
-if (fromLink && !openFresh) {
-  refreshAll();
-  reveal(true);
-} else {
-  if (!fromLink) state.color = fig().main;
+function sampleMode(msg) {
+  document.body.classList.add('sample');
+  document.querySelector('.row.save').classList.add('hidden');
+  document.getElementById('join').classList.remove('hidden');
+  document.querySelector('#intro .intro-title').textContent = msg || '피규어 미리보기';
+  document.querySelector('#intro .intro-sub').textContent = '예시 캡슐이에요. 세 번 두드려 열어 보세요';
+}
+async function start() {
+  if (state.token) {
+    // 확인하는 동안(보통 0.3초 안팎)은 캡슐·안내를 숨겨 둔다 (바로 볼 링크인데 캡슐이 잠깐 보이지 않게)
+    const btn = document.getElementById('openBtn'), intro = document.getElementById('intro');
+    btn.disabled = true;
+    if (!openFresh) { intro.classList.add('hidden'); capsule.visible = false; }
+    const ok = await verify();
+    btn.disabled = false; intro.classList.remove('hidden'); capsule.visible = true;
+    if (!ok) {
+      state.token = null;
+      sampleMode('확인할 수 없는 링크예요');
+      toast('링크를 확인할 수 없어 예시로 보여 드려요');
+    } else if (!openFresh) { refreshAll(); reveal(true); return; }
+  } else {
+    sampleMode();
+    if (fromLink && !openFresh) { refreshAll(); reveal(true); return; }
+  }
+  if (!state.color) state.color = fig().main;
   refreshAll();
   setTimeout(warmUp, 300);
 }
+start();
 tick();
 if (MODEL_CREDIT) document.getElementById('modelCredit').textContent = ` 3D 모델: ${MODEL_CREDIT}로 생성.`;
