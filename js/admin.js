@@ -1,5 +1,6 @@
 // 팀원용 관리자 페이지: 응답 현황, 시험 바로가기, 피규어 미리보기, 이 기기 기록 지우기
 import { SUPABASE, TEAMS, TOTAL, STIMULI } from './config.js';
+import { createCommentary } from './commentary.js';
 
 const KEYS = ['hai_survey_session', 'hai_survey_done', 'hai_test_db'];
 const TEAM_NAME = { t1: 'T1', geng: '젠지' };
@@ -73,10 +74,9 @@ document.getElementById('clear').addEventListener('click', () => {
   document.getElementById('clearMsg').textContent = '지웠어요. 이제 이 기기에서 설문을 처음부터 다시 할 수 있어요. (서버에 저장된 응답은 그대로예요)';
 });
 
-// ---------- 3. 해설 미리 듣기 (설문과 같은 방식: 영상은 음소거, 해설 오디오를 영상 시간에 맞춘다) ----------
+// ---------- 3. 해설 미리 듣기 (설문과 같은 방식: 영상은 음소거, 해설은 js/commentary.js로 영상 시간에 맞춘다) ----------
 const pv = { scene: 'A', view: 'neutral' };
-const pvAudio = new Audio();
-let pvPlayer = null, pvTimer = null, pvYT = null, pvPlaying = false, pvLastRaw = null, pvMoveAt = 0, pvCc = 0, pvErr = '';
+let pvCm = null, pvPlayer = null, pvTimer = null, pvPlaying = false, pvCc = 0, pvBuf = null;
 function loadYT() {
   if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
   return new Promise(res => {
@@ -84,64 +84,56 @@ function loadYT() {
     const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc);
   });
 }
-function pvLoad() {
-  const st = STIMULI[pv.scene];
-  pvAudio.src = st.audio[pv.view];
-  document.getElementById('pvInfo').textContent = `${st.source} · ${st.start}~${st.end}초 · 해설 파일 ${st.audio[pv.view]}`;
-  const vars = { start: Math.floor(st.start), end: Math.ceil(st.end), controls: 0, disablekb: 1, rel: 0, playsinline: 1, mute: 1, cc_load_policy: 0, cc_lang_pref: 'zz', hl: 'ko', iv_load_policy: 3, origin: location.origin };
-  if (pvPlayer) { pvPlayer.destroy(); pvPlayer = null; }
-  loadYT().then(YT => {
-    pvYT = YT;
-    pvPlayer = new YT.Player('pvYt', { videoId: st.youtube, playerVars: vars, events: {
-      onReady: () => { pvPlayer.mute(); pvHideCc(); },
-      onStateChange: e => {
-        // 설문과 같은 방식: 해설은 영상 시간이 실제로 흐를 때만 튼다 (광고 중 '재생'으로 알려 와도 멈춤)
-        if (e.data === YT.PlayerState.PLAYING) { pvPlaying = true; pvCc = 0; clearInterval(pvTimer); pvTimer = setInterval(pvSync, 150); }
-        else if (e.data !== YT.PlayerState.BUFFERING) { pvPlaying = false; pvAudio.muted = true; }
-      },
-    } });
-  });
-}
 function pvHideCc() {
   try { pvPlayer.setOption('captions', 'track', {}); } catch { /* 없음 */ }
   try { pvPlayer.unloadModule('captions'); pvPlayer.unloadModule('cc'); } catch { /* 없음 */ }
 }
+function pvLoad() {
+  const st = STIMULI[pv.scene];
+  if (pvCm) pvCm.stop();
+  clearInterval(pvTimer); pvTimer = null; pvPlaying = false;
+  pvCm = createCommentary(st.audio[pv.view]);
+  document.getElementById('pvInfo').textContent = `${st.source} · ${st.start}~${st.end}초 · 해설 파일 ${st.audio[pv.view]}`;
+  document.getElementById('pvDebug').textContent = '해설 파일 불러오는 중…';
+  pvCm.ready.then(() => { document.getElementById('pvDebug').textContent = '준비됨 · ▶ 처음부터 재생을 눌러 주세요'; });
+  const vars = { start: Math.floor(st.start), end: Math.ceil(st.end), controls: 0, disablekb: 1, rel: 0, playsinline: 1, mute: 1, cc_load_policy: 0, cc_lang_pref: 'zz', hl: 'ko', iv_load_policy: 3, origin: location.origin };
+  if (pvPlayer) { pvPlayer.destroy(); pvPlayer = null; }
+  loadYT().then(YT => {
+    pvPlayer = new YT.Player('pvYt', { videoId: st.youtube, playerVars: vars, events: {
+      onReady: () => { pvPlayer.mute(); pvHideCc(); },
+      onStateChange: e => {
+        if (e.data === YT.PlayerState.PLAYING) { clearTimeout(pvBuf); pvPlaying = true; pvHideCc(); if (!pvTimer) pvTimer = setInterval(pvSync, 150); }
+        else if (e.data === YT.PlayerState.BUFFERING) { clearTimeout(pvBuf); pvBuf = setTimeout(() => { if (pvPlayer.getPlayerState() === YT.PlayerState.BUFFERING) pvPlaying = false; }, 400); }
+        else pvPlaying = false;
+      },
+    } });
+  });
+}
 function pvSync() {
   if (!pvPlayer || !pvPlayer.getCurrentTime) return;
-  const st = STIMULI[pv.scene], raw = pvPlayer.getCurrentTime() - st.start, now = performance.now();
-  if (raw !== pvLastRaw) { pvLastRaw = raw; pvMoveAt = now; }
-  const since = (now - pvMoveAt) / 1000;
-  const moving = pvPlaying && since < 1.5;
-  const t = moving ? raw + since : raw;
-  if (moving && pvCc < 3 && t > pvCc * 1.5) { pvCc++; pvHideCc(); }
-  const target = Math.max(0, Math.min(t, pvAudio.duration - 0.05 || 0));
-  const d = pvAudio.currentTime - target;
-  if (!moving || t < 0) {
-    pvAudio.muted = true; pvAudio.playbackRate = 1;
-    if (Math.abs(d) > 0.6) pvAudio.currentTime = target;
-  } else {
-    if (Math.abs(d) > 0.6) { pvAudio.currentTime = target; pvAudio.playbackRate = 1; }
-    else pvAudio.playbackRate = Math.abs(d) > 0.15 ? (d > 0 ? 0.97 : 1.03) : 1;
-    pvAudio.muted = false;
-  }
-  if (pvAudio.paused) pvAudio.play().catch(e => { pvErr = e.name; });
-  // 휴대폰에서 확인용: 영상 시간 · 해설 시간 · 소리 상태 (문제가 있으면 이 줄을 캡처해 주세요)
+  const st = STIMULI[pv.scene], raw = pvPlayer.getCurrentTime() - st.start;
+  const r = pvCm.step(raw, pvPlaying);
+  if (r.moving && pvCc < 3 && r.t > pvCc * 1.5) { pvCc++; pvHideCc(); }
+  const a = pvCm.audio;
+  // 휴대폰 확인용: 영상 시간 · 해설 시간 · 차이 · 소리 상태 · 위치 이동 횟수 (문제가 있으면 이 줄을 캡처해 주세요)
   document.getElementById('pvDebug').textContent =
-    `영상 ${raw.toFixed(1)}초 · 해설 ${pvAudio.currentTime.toFixed(1)}초 · ${pvAudio.paused ? '멈춤' : pvAudio.muted ? '소리 끔(대기)' : '소리 켬'} · 유튜브 상태 ${pvPlayer.getPlayerState()}${pvErr ? ' · 오류 ' + pvErr : ''}`;
-  if (raw >= st.end - st.start - 0.15) { pvPlayer.pauseVideo(); pvAudio.pause(); pvPlaying = false; clearInterval(pvTimer); }
+    `영상 ${raw.toFixed(1)}초 · 해설 ${a.currentTime.toFixed(1)}초 · 차이 ${r.d.toFixed(2)} · ${a.paused ? '멈춤' : a.muted ? '소리 끔(대기)' : '소리 켬'}` +
+    ` · ${r.moving ? '영상 흐름' : '영상 멈춤'} · 이동 ${r.seeks}회 · 유튜브 ${pvPlayer.getPlayerState()}${r.err ? ' · 오류 ' + r.err : ''}`;
+  if (raw >= st.end - st.start - 0.15) { pvPlayer.pauseVideo(); pvCm.stop(); pvPlaying = false; clearInterval(pvTimer); pvTimer = null; }
 }
 for (const [id, key] of [['scenePick', 'scene'], ['viewPick', 'view']]) {
   document.querySelectorAll(`#${id} .opt`).forEach(b => b.addEventListener('click', () => {
     pv[key] = b.dataset.v;
     document.querySelectorAll(`#${id} .opt`).forEach(x => x.classList.toggle('on', x === b));
-    pvAudio.pause(); pvLoad();
+    pvLoad();
   }));
 }
 document.getElementById('pvPlay').addEventListener('click', () => {
-  if (!pvPlayer) return;
-  // 휴대폰은 누른 순간에만 소리를 시작할 수 있어, 여기서 해설을 소리 끈 채로 시작해 두고 멈추지 않는다
-  pvErr = ''; pvAudio.currentTime = 0; pvAudio.muted = true; pvAudio.play().catch(e => { pvErr = e.name; });
+  if (!pvPlayer || !pvPlayer.playVideo) return;
+  pvCc = 0;
+  // 휴대폰은 누른 순간에만 소리를 시작할 수 있어, 여기서 해설을 소리 끈 채로 시작해 두고 끝까지 멈추지 않는다
+  pvCm.start(0).catch(() => {});
   pvPlayer.seekTo(STIMULI[pv.scene].start, true); pvPlayer.playVideo();
 });
-document.getElementById('pvStop').addEventListener('click', () => { if (pvPlayer) pvPlayer.pauseVideo(); pvAudio.pause(); });
+document.getElementById('pvStop').addEventListener('click', () => { if (pvPlayer) pvPlayer.pauseVideo(); pvCm.stop(); clearInterval(pvTimer); pvTimer = null; });
 pvLoad();

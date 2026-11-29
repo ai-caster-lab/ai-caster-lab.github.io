@@ -1,6 +1,7 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
 import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js';
 import * as store from './store.js';
+import { createCommentary } from './commentary.js';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
 const SESSION_KEY = 'hai_survey_session';
@@ -270,12 +271,12 @@ function clip(i) {
   const em = play.querySelector('em');
   const fill = document.getElementById('vfill');
   const next = document.getElementById('next');
-  const audio = new Audio(stim.audio[version]);
-  audio.preload = 'auto';
+  const cm = createCommentary(stim.audio[version]); // 해설 파일 전체를 먼저 받아 둔다 (js/commentary.js)
+  const audio = cm.audio;
   const stat = S.video[i] = S.video[i] || { scene, version, plays: 0, pauses: 0, ended: false };
   const len = stim.end - stim.start;
   let player = null, playing = false, timer = null, done = stat.ended, ccTick = 0, bufTimer = null;
-  let lastRaw = null, lastMoveAt = 0; // 영상 시간이 마지막으로 바뀐 값과 시각
+  let ytReadyNow = false, cmReadyNow = false;
   // 유튜브 자동 자막에는 원래 중계진의 말이 나오므로 끈다
   // 유튜브 계정에서 '자막 항상 표시'를 켜 둔 사람은 재생 중에 자막이 다시 붙을 수 있어, 재생하는 동안 계속 끈다
   const hideCaptions = () => {
@@ -288,60 +289,43 @@ function clip(i) {
     if (done) return;
     done = stat.ended = true;
     playing = false;
-    player.pauseVideo(); audio.pause();
+    player.pauseVideo(); cm.stop();
     next.disabled = false;
     play.classList.remove('hidden');
     play.querySelector('span').textContent = '↺';
     em.textContent = '다시 보기';
     persist();
   };
-  // 영상 시간에 맞춰 해설 오디오를 맞춘다.
-  // 휴대폰은 '사용자가 누른 순간'에만 소리 재생을 시작할 수 있다. 그래서 해설은 재생 버튼을 누를 때 한 번 시작한 뒤
-  // 절대 멈추지 않고, 영상이 멈춰 있을 때(광고·버퍼링)는 소리만 끄고(muted) 제자리에 붙잡아 둔다.
-  // - 영상 시간이 실제로 흐를 때만 소리를 켠다 (광고 중 '재생 중'으로 알려 와도 시간이 멈춰 있으면 소리 끔)
-  // - 휴대폰은 영상 시간이 띄엄띄엄 갱신되므로 마지막 갱신 뒤 흐른 시간을 더해 추정한다 (최대 1.5초)
-  // - 작은 차이는 재생 속도를 살짝 바꿔 맞추고, 0.6초 넘게 어긋날 때만 위치를 옮긴다
+  // 영상 시간에 맞춰 해설을 맞춘다 (자세한 원리는 js/commentary.js). 재생 버튼을 누른 뒤로 끝날 때까지 계속 돈다.
   const sync = () => {
     if (!player || !player.getCurrentTime) return;
     const raw = player.getCurrentTime() - stim.start;
-    const now = performance.now();
-    if (raw !== lastRaw) { lastRaw = raw; lastMoveAt = now; }
-    const since = (now - lastMoveAt) / 1000;
-    const moving = playing && since < 1.5;
-    const t = moving ? raw + since : raw;
+    const { t, moving } = cm.step(raw, playing);
     if (moving && ccTick < 3 && t > ccTick * 1.5) { ccTick++; hideCaptions(); } // 시작 직후 세 번만 자막을 끈다
     fill.style.width = `${Math.max(0, Math.min(1, t / len)) * 100}%`;
-    const target = Math.max(0, Math.min(t, audio.duration - 0.05 || 0));
-    const d = audio.currentTime - target;
-    if (!moving || t < 0) {
-      audio.muted = true; audio.playbackRate = 1;
-      if (Math.abs(d) > 0.6) audio.currentTime = target; // 소리 없이 제자리에 붙잡아 둔다
-    } else {
-      if (Math.abs(d) > 0.6) { audio.currentTime = target; audio.playbackRate = 1; }
-      else audio.playbackRate = Math.abs(d) > 0.15 ? (d > 0 ? 0.97 : 1.03) : 1;
-      audio.muted = false;
-    }
-    if (audio.paused && !done) audio.play().catch(() => {}); // 혹시 멈췄으면 다시 (막히면 재생 버튼이 다시 보인다)
     if (raw >= len - 0.15) finish();
   };
+  // 영상과 해설 파일이 모두 준비되면 재생 버튼을 켠다
+  const readyCheck = () => { if (ytReadyNow && cmReadyNow) em.textContent = done ? '다시 보기' : '탭해서 재생'; };
+  cm.ready.then(() => { cmReadyNow = true; readyCheck(); });
 
   loadYouTube().then(YT => {
     player = new YT.Player('yt', {
       videoId: stim.youtube,
       playerVars: { start: Math.floor(stim.start), end: Math.ceil(stim.end), controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, iv_load_policy: 3, modestbranding: 1, mute: 1, cc_load_policy: 0, cc_lang_pref: 'zz', hl: 'ko', origin: location.origin },
       events: {
-        onReady: () => { player.mute(); hideCaptions(); em.textContent = done ? '다시 보기' : '탭해서 재생'; },
+        onReady: () => { player.mute(); hideCaptions(); ytReadyNow = true; readyCheck(); },
         onStateChange: e => {
           if (e.data === YT.PlayerState.PLAYING) {
             clearTimeout(bufTimer);
             playing = true; play.classList.add('hidden'); hideCaptions();
-            clearInterval(timer); timer = setInterval(sync, 150); // 해설은 sync가 영상 시간이 흐르는 걸 확인한 뒤에 튼다
+            if (!timer) timer = setInterval(sync, 150); // 한 번 켜면 화면을 떠날 때까지 계속 맞춘다 (멈춤 중에도 소리를 끄고 붙잡아 둠)
           } else if (e.data === YT.PlayerState.BUFFERING) {
             // 아주 잠깐의 버퍼링에는 해설을 멈추지 않는다 (멈췄다 켜기를 반복하면 오히려 끊겨 들린다)
             clearTimeout(bufTimer);
-            bufTimer = setTimeout(() => { if (player.getPlayerState() === YT.PlayerState.BUFFERING) { playing = false; audio.muted = true; } }, 400);
+            bufTimer = setTimeout(() => { if (player.getPlayerState() === YT.PlayerState.BUFFERING) playing = false; }, 400);
           } else if (e.data === YT.PlayerState.PAUSED) {
-            playing = false; audio.muted = true;
+            playing = false;
           } else if (e.data === YT.PlayerState.ENDED) {
             finish();
           }
@@ -352,19 +336,19 @@ function clip(i) {
   }).catch(() => { em.textContent = '영상을 불러오지 못했어요. 새로고침해 주세요'; });
 
   play.addEventListener('click', () => {
-    if (!player || !player.playVideo) return;
+    if (!player || !player.playVideo || !cmReadyNow) return;
     // 휴대폰은 사용자가 누른 순간에만 소리를 낼 수 있어, 여기서 해설을 (소리 끈 채로) 시작해 두고 끝까지 멈추지 않는다
-    if (done) { done = false; stat.replays = (stat.replays || 0) + 1; player.seekTo(stim.start, true); audio.currentTime = 0; }
+    let from = audio.currentTime;
+    if (done) { done = false; stat.replays = (stat.replays || 0) + 1; player.seekTo(stim.start, true); from = 0; }
     else stat.plays++;
-    audio.muted = true;
-    audio.play().catch(() => { em.textContent = '소리를 켜려면 한 번 더 눌러 주세요'; });
+    cm.start(from).catch(() => { em.textContent = '소리를 켜려면 한 번 더 눌러 주세요'; play.classList.remove('hidden'); });
     player.playVideo();
   });
   document.getElementById('shield').addEventListener('click', () => { // 영상을 누르면 일시정지
     if (playing && !done) { player.pauseVideo(); stat.pauses++; play.classList.remove('hidden'); em.textContent = '탭해서 이어서 재생'; }
   });
   next.addEventListener('click', () => {
-    clearInterval(timer); clearTimeout(bufTimer); audio.pause();
+    clearInterval(timer); clearTimeout(bufTimer); cm.stop();
     if (player && player.destroy) player.destroy();
     go(`rate${i}`);
   });
