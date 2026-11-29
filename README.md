@@ -56,6 +56,8 @@ HAI 팀 프로젝트 「내 편만 드는 AI 해설자」의 온라인 실험 �
 
 시험 응답은 pilot으로 표시된다. **본 모집 직전에 `supabase/reset_before_launch.sql`을 실행**해 시험 데이터와 피규어 번호를 지우고 No. 01부터 시작한다.
 
+**모집 전 SQL 실행 순서 (Supabase SQL Editor, 각 한 번):** ① `supabase/assign_cell_balance.sql` (칸 배정을 T1·젠지 팬 기준으로 균형) ② 시험이 다 끝난 뒤 `supabase/reset_before_launch.sql`.
+
 ## 로컬 실행
 ```bash
 python3 -m http.server 8765
