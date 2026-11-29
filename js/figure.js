@@ -3,11 +3,11 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { TEAMS, TOTAL, MODEL_CREDIT } from './config.js?v=12';
-import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js?v=12';
-import { buildRelic } from './relics.js?v=12';
-import { usesModels, loadModel, loadSet, finishModel } from './models.js?v=12';
-import { getFigure } from './store.js?v=12';
+import { TEAMS, TOTAL, MODEL_CREDIT } from './config.js?v=13';
+import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js?v=13';
+import { buildRelic } from './relics.js?v=13';
+import { usesModels, loadModel, loadSet, finishModel } from './models.js?v=13';
+import { getFigure } from './store.js?v=13';
 
 const TIERS = [
   { key: 'legendary', label: 'LEGENDARY', p: 0.10 },
@@ -21,14 +21,18 @@ let PIVOT_Y = 1.25; // 피규어 몸 중심. 이 점을 기준으로 돌려야 �
 //   figure.html?open=1#f=... 은 설문 직후: 캡슐 개봉 연출부터 시작
 // 그 밖의 주소(예전 링크·주소를 고친 링크·그냥 연 페이지·관리자 미리보기)는 모두 'SAMPLE' 미리보기:
 //   번호와 FIRST EDITION 각인이 없고, 저장·링크 버튼 대신 설문 참여 안내가 나온다.
-const state = { team: 't1', tier: null, color: null, no: null, pos: null, token: null, verified: false };
+const state = { team: 't1', tier: null, color: null, no: null, pos: null, token: null, verified: false, pick: null };
 const fromLink = readHash();
 const openFresh = new URLSearchParams(location.search).get('open') === '1';
 
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   const f = h.get('f');
-  if (f && /^[0-9a-f-]{36}$/i.test(f)) { state.token = f.toLowerCase(); return true; }
+  if (f && /^[0-9a-f-]{36}$/i.test(f)) {
+    state.token = f.toLowerCase();
+    if (TEAMS[h.get('t')]?.figure) state.pick = h.get('t'); // 참가자가 마지막에 고른 피규어 팀 (모양만 바뀌어 고쳐도 상관없다)
+    return true;
+  }
   if (!h.get('tier')) return false;
   // 아래는 미리보기 주소(관리자 미리보기 등): 모양만 따르고 번호는 쓰지 않는다
   state.team = TEAMS[h.get('team')]?.figure ? h.get('team') : 't1';
@@ -42,7 +46,7 @@ function readHash() {
 }
 function writeHash() {
   // 인증된 피규어만 '#f=토큰'으로 남긴다 (미리보기 주소는 건드리지 않는다)
-  if (state.verified) history.replaceState(null, '', location.pathname + '#f=' + state.token);
+  if (state.verified) history.replaceState(null, '', location.pathname + '#f=' + state.token + (state.pick ? '&t=' + state.pick : ''));
 }
 // 토큰으로 포지션을 정한다 (같은 링크는 언제나 같은 피규어). T1·젠지 팬이 아니면 팀도 토큰으로 정한다
 function fromToken(token) {
@@ -57,7 +61,7 @@ async function verify() {
       const f = await getFigure(state.token);
       if (!f) return 'missing';
       const d = fromToken(state.token);
-      state.team = TEAMS[f.team]?.figure ? f.team : d.team;
+      state.team = state.pick || (TEAMS[f.team]?.figure ? f.team : d.team);
       state.tier = f.tier; state.no = f.no; state.pos = d.pos; state.color = null; state.verified = true;
       return 'ok';
     } catch (err) {

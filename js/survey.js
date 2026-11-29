@@ -1,11 +1,12 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
-import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=12';
-import * as store from './store.js?v=12';
-import { createCommentary } from './commentary.js?v=12';
+import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=13';
+import * as store from './store.js?v=13';
+import { createCommentary } from './commentary.js?v=13';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
 const SESSION_KEY = 'hai_survey_session';
 const DONE_KEY = 'hai_survey_done';
+const FIGURE_TEAM = { 'T1 (레드)': 't1', '젠지 (골드)': 'geng' }; // 마지막에 고르는 피규어 팀
 
 const app = document.getElementById('app');
 if (store.testMode) document.getElementById('testBadge').classList.remove('hidden');
@@ -96,7 +97,7 @@ const screens = {
         <li>약 <b>8분</b> 걸려요. 영상에 소리가 있으니 <b>이어폰</b>을 권해요.</li>
         <li>이름·연락처는 받지 않아요. 응답은 연구 목적으로만 쓰여요.</li>
         <li>언제든 그만둘 수 있고, 끝난 뒤에도 응답 삭제를 요청할 수 있어요.</li>
-        <li>끝까지 마치면 <b>넘버링된 나만의 3D 피규어</b>를 받아요 (1인 1개).</li>
+        <li>끝까지 마치면 <b>넘버링된 나만의 3D 피규어</b>를 받아요 (1인 1개). 피규어 팀은 응원 팀과 상관없이 마지막에 직접 골라요.</li>
       </ul></div>
       <label class="check"><input type="checkbox" id="age"><span>만 19세 이상이에요</span></label>
       <label class="check"><input type="checkbox" id="agree"><span>위 내용을 읽었고, 연구 참여에 동의해요</span></label>
@@ -207,6 +208,7 @@ const screens = {
       </div>
       <p class="muted">실험 의도를 알고 나서 응답을 연구에서 빼고 싶다면 <button type="button" class="linkish" id="withdraw">여기를 눌러 주세요</button>. 피규어는 그대로 받을 수 있어요.</p>
       <p id="wmsg" class="muted"></p>
+      ${choice('figure_team', '어느 팀 피규어를 받을까요? (응원 팀과 상관없이 골라도 돼요)', Object.keys(FIGURE_TEAM))}
     </section>${nextButton('🎁 내 피규어 받으러 가기')}`;
     document.getElementById('withdraw').addEventListener('click', async e => {
       e.target.disabled = true;
@@ -214,9 +216,20 @@ const screens = {
       catch { document.getElementById('wmsg').textContent = '요청에 실패했어요. 잠시 뒤 다시 눌러 주세요.'; e.target.disabled = false; }
     });
     const next = document.getElementById('next');
-    next.disabled = false;
+    // 피규어 팀 고르기: 응원 팀 답과 보상이 상관없게 해서, 피규어를 받으려고 응원 팀을 거짓으로 답할 이유를 없앤다
+    if (!S.answers.figure_team && FOCUS_TEAMS.includes(S.team)) {
+      S.answers.figure_team = Object.keys(FIGURE_TEAM).find(k => FIGURE_TEAM[k] === S.team); persist();
+      app.querySelectorAll('[data-q="figure_team"] button').forEach(b => b.classList.toggle('on', b.dataset.v === S.answers.figure_team));
+    }
+    app.querySelectorAll('[data-q="figure_team"] button').forEach(b => b.addEventListener('click', () => {
+      S.answers.figure_team = b.dataset.v; persist();
+      app.querySelectorAll('[data-q="figure_team"] button').forEach(x => x.classList.toggle('on', x === b));
+      next.disabled = false;
+    }));
+    next.disabled = !S.answers.figure_team;
     next.addEventListener('click', async () => {
       next.disabled = true; next.textContent = '피규어 준비 중…';
+      const figTeam = FIGURE_TEAM[S.answers.figure_team] || 't1';
       try {
         // '완료' 저장이 서버에 닿은 뒤에 피규어를 요청한다 (제출 때 저장이 늦거나 실패했으면 여기서 다시 저장)
         await store.saveResponse(S, true);
@@ -224,9 +237,9 @@ const screens = {
         // 인증 링크: 주소에는 피규어 토큰만 넣고, 번호·등급·팀·포지션은 피규어 페이지가 서버에서 받아 온다
         // (토큰이 없으면 = 서버에 figure_token.sql을 아직 안 돌렸으면, 예전 방식으로 보내되 페이지가 SAMPLE로 보여 준다)
         let hash;
-        if (token) hash = `f=${token}`;
+        if (token) hash = `f=${token}&t=${figTeam}`;
         else {
-          const team = FOCUS_TEAMS.includes(S.team) ? S.team : 't1';
+          const team = figTeam;
           const pos = POSITIONS[Math.floor(Math.random() * POSITIONS.length)];
           hash = `team=${team}&tier=${tier}&pos=${pos}&no=${no}&color=${TEAMS[team].figure.main.slice(1)}`;
         }
