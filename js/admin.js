@@ -76,7 +76,7 @@ document.getElementById('clear').addEventListener('click', () => {
 // ---------- 3. 해설 미리 듣기 (설문과 같은 방식: 영상은 음소거, 해설 오디오를 영상 시간에 맞춘다) ----------
 const pv = { scene: 'A', view: 'neutral' };
 const pvAudio = new Audio();
-let pvPlayer = null, pvTimer = null, pvYT = null;
+let pvPlayer = null, pvTimer = null, pvYT = null, pvPlaying = false, pvLastRaw = null, pvMoveAt = 0, pvCc = 0;
 function loadYT() {
   if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
   return new Promise(res => {
@@ -95,9 +95,9 @@ function pvLoad() {
     pvPlayer = new YT.Player('pvYt', { videoId: st.youtube, playerVars: vars, events: {
       onReady: () => { pvPlayer.mute(); pvHideCc(); },
       onStateChange: e => {
-        if (e.data === YT.PlayerState.PLAYING) { pvAudio.play().catch(() => {}); clearInterval(pvTimer); pvTimer = setInterval(pvSync, 200); }
-        else if (e.data !== YT.PlayerState.BUFFERING) { pvAudio.pause(); }
-        else pvAudio.pause();
+        // 설문과 같은 방식: 해설은 영상 시간이 실제로 흐를 때만 튼다 (광고 중 '재생'으로 알려 와도 멈춤)
+        if (e.data === YT.PlayerState.PLAYING) { pvPlaying = true; pvCc = 0; clearInterval(pvTimer); pvTimer = setInterval(pvSync, 150); }
+        else if (e.data !== YT.PlayerState.BUFFERING) { pvPlaying = false; pvAudio.pause(); }
       },
     } });
   });
@@ -108,10 +108,19 @@ function pvHideCc() {
 }
 function pvSync() {
   if (!pvPlayer || !pvPlayer.getCurrentTime) return;
-  const st = STIMULI[pv.scene], t = pvPlayer.getCurrentTime() - st.start;
-  if (t < 4 || Math.round(t * 5) % 5 === 0) pvHideCc();
-  if (Math.abs(pvAudio.currentTime - t) > 0.3 && t >= 0 && t < pvAudio.duration) pvAudio.currentTime = t;
-  if (t >= st.end - st.start - 0.15) { pvPlayer.pauseVideo(); pvAudio.pause(); clearInterval(pvTimer); }
+  const st = STIMULI[pv.scene], raw = pvPlayer.getCurrentTime() - st.start, now = performance.now();
+  if (raw !== pvLastRaw) { pvLastRaw = raw; pvMoveAt = now; }
+  const moving = pvPlaying && now - pvMoveAt < 700;
+  const t = moving ? raw + (now - pvMoveAt) / 1000 : raw;
+  if (moving && pvCc < 3 && t > pvCc * 1.5) { pvCc++; pvHideCc(); }
+  if (!moving || t < 0 || t >= pvAudio.duration) { if (!pvAudio.paused) pvAudio.pause(); }
+  else {
+    if (pvAudio.paused) pvAudio.play().catch(() => {});
+    const d = pvAudio.currentTime - t;
+    if (Math.abs(d) > 0.6) { pvAudio.currentTime = t; pvAudio.playbackRate = 1; }
+    else pvAudio.playbackRate = Math.abs(d) > 0.08 ? (d > 0 ? 0.94 : 1.06) : 1;
+  }
+  if (raw >= st.end - st.start - 0.15) { pvPlayer.pauseVideo(); pvAudio.pause(); pvPlaying = false; clearInterval(pvTimer); }
 }
 for (const [id, key] of [['scenePick', 'scene'], ['viewPick', 'view']]) {
   document.querySelectorAll(`#${id} .opt`).forEach(b => b.addEventListener('click', () => {

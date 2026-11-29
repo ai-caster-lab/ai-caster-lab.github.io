@@ -274,7 +274,8 @@ function clip(i) {
   audio.preload = 'auto';
   const stat = S.video[i] = S.video[i] || { scene, version, plays: 0, pauses: 0, ended: false };
   const len = stim.end - stim.start;
-  let player = null, playing = false, timer = null, done = stat.ended, ccTick = 0;
+  let player = null, playing = false, timer = null, done = stat.ended, ccTick = 0, bufTimer = null;
+  let lastRaw = null, lastMoveAt = 0; // 영상 시간이 마지막으로 바뀐 값과 시각
   // 유튜브 자동 자막에는 원래 중계진의 말이 나오므로 끈다
   // 유튜브 계정에서 '자막 항상 표시'를 켜 둔 사람은 재생 중에 자막이 다시 붙을 수 있어, 재생하는 동안 계속 끈다
   const hideCaptions = () => {
@@ -294,14 +295,29 @@ function clip(i) {
     em.textContent = '다시 보기';
     persist();
   };
-  // 영상 시간에 맞춰 해설 오디오를 계속 맞춘다 (0.3초 넘게 어긋나면 당겨 맞춤)
+  // 영상 시간에 맞춰 해설 오디오를 맞춘다.
+  // - 휴대폰에서는 광고가 나오는 동안에도 '재생 중'으로 알려 오면서 영상 시간은 멈춰 있을 수 있다.
+  //   그래서 상태값이 아니라 '영상 시간이 실제로 흐르는지'를 보고 해설을 틀거나 멈춘다.
+  // - 휴대폰은 영상 시간이 띄엄띄엄 갱신되므로, 마지막 갱신 뒤 흐른 시간을 더해 추정한다.
+  // - 작은 차이는 재생 속도를 살짝 바꿔 맞추고(끊김 없음), 0.6초 넘게 어긋날 때만 건너뛴다.
   const sync = () => {
     if (!player || !player.getCurrentTime) return;
-    const t = player.getCurrentTime() - stim.start;
-    if (playing && (++ccTick % 5 === 0 || t < 4)) hideCaptions(); // 재생 내내 1초마다 자막을 끈다 (계정 설정·버퍼링 뒤 다시 붙는 경우)
+    const raw = player.getCurrentTime() - stim.start;
+    const now = performance.now();
+    if (raw !== lastRaw) { lastRaw = raw; lastMoveAt = now; }
+    const moving = playing && now - lastMoveAt < 700;
+    const t = moving ? raw + (now - lastMoveAt) / 1000 : raw;
+    if (moving && ccTick < 3 && t > ccTick * 1.5) { ccTick++; hideCaptions(); } // 시작 직후 세 번만 자막을 끈다
     fill.style.width = `${Math.max(0, Math.min(1, t / len)) * 100}%`;
-    if (playing && Math.abs(audio.currentTime - t) > 0.3 && t >= 0 && t < audio.duration) audio.currentTime = t;
-    if (t >= len - 0.15) finish();
+    if (!moving || t < 0 || t >= audio.duration) {
+      if (!audio.paused) audio.pause();
+    } else {
+      if (audio.paused) audio.play().catch(() => {});
+      const d = audio.currentTime - t;
+      if (Math.abs(d) > 0.6) { audio.currentTime = t; audio.playbackRate = 1; }
+      else audio.playbackRate = Math.abs(d) > 0.08 ? (d > 0 ? 0.94 : 1.06) : 1;
+    }
+    if (raw >= len - 0.15) finish();
   };
 
   loadYouTube().then(YT => {
@@ -312,10 +328,14 @@ function clip(i) {
         onReady: () => { player.mute(); hideCaptions(); em.textContent = done ? '다시 보기' : '탭해서 재생'; },
         onStateChange: e => {
           if (e.data === YT.PlayerState.PLAYING) {
+            clearTimeout(bufTimer);
             playing = true; play.classList.add('hidden'); hideCaptions();
-            audio.play().catch(() => {});
-            clearInterval(timer); timer = setInterval(sync, 200);
-          } else if (e.data === YT.PlayerState.BUFFERING || e.data === YT.PlayerState.PAUSED) {
+            clearInterval(timer); timer = setInterval(sync, 150); // 해설은 sync가 영상 시간이 흐르는 걸 확인한 뒤에 튼다
+          } else if (e.data === YT.PlayerState.BUFFERING) {
+            // 아주 잠깐의 버퍼링에는 해설을 멈추지 않는다 (멈췄다 켜기를 반복하면 오히려 끊겨 들린다)
+            clearTimeout(bufTimer);
+            bufTimer = setTimeout(() => { if (player.getPlayerState() === YT.PlayerState.BUFFERING) { playing = false; audio.pause(); } }, 400);
+          } else if (e.data === YT.PlayerState.PAUSED) {
             playing = false; audio.pause();
           } else if (e.data === YT.PlayerState.ENDED) {
             finish();
@@ -338,7 +358,7 @@ function clip(i) {
     if (playing && !done) { player.pauseVideo(); stat.pauses++; play.classList.remove('hidden'); em.textContent = '탭해서 이어서 재생'; }
   });
   next.addEventListener('click', () => {
-    clearInterval(timer); audio.pause();
+    clearInterval(timer); clearTimeout(bufTimer); audio.pause();
     if (player && player.destroy) player.destroy();
     go(`rate${i}`);
   });
