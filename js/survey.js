@@ -296,27 +296,32 @@ function clip(i) {
     persist();
   };
   // 영상 시간에 맞춰 해설 오디오를 맞춘다.
-  // - 휴대폰에서는 광고가 나오는 동안에도 '재생 중'으로 알려 오면서 영상 시간은 멈춰 있을 수 있다.
-  //   그래서 상태값이 아니라 '영상 시간이 실제로 흐르는지'를 보고 해설을 틀거나 멈춘다.
-  // - 휴대폰은 영상 시간이 띄엄띄엄 갱신되므로, 마지막 갱신 뒤 흐른 시간을 더해 추정한다.
-  // - 작은 차이는 재생 속도를 살짝 바꿔 맞추고(끊김 없음), 0.6초 넘게 어긋날 때만 건너뛴다.
+  // 휴대폰은 '사용자가 누른 순간'에만 소리 재생을 시작할 수 있다. 그래서 해설은 재생 버튼을 누를 때 한 번 시작한 뒤
+  // 절대 멈추지 않고, 영상이 멈춰 있을 때(광고·버퍼링)는 소리만 끄고(muted) 제자리에 붙잡아 둔다.
+  // - 영상 시간이 실제로 흐를 때만 소리를 켠다 (광고 중 '재생 중'으로 알려 와도 시간이 멈춰 있으면 소리 끔)
+  // - 휴대폰은 영상 시간이 띄엄띄엄 갱신되므로 마지막 갱신 뒤 흐른 시간을 더해 추정한다 (최대 1.5초)
+  // - 작은 차이는 재생 속도를 살짝 바꿔 맞추고, 0.6초 넘게 어긋날 때만 위치를 옮긴다
   const sync = () => {
     if (!player || !player.getCurrentTime) return;
     const raw = player.getCurrentTime() - stim.start;
     const now = performance.now();
     if (raw !== lastRaw) { lastRaw = raw; lastMoveAt = now; }
-    const moving = playing && now - lastMoveAt < 700;
-    const t = moving ? raw + (now - lastMoveAt) / 1000 : raw;
+    const since = (now - lastMoveAt) / 1000;
+    const moving = playing && since < 1.5;
+    const t = moving ? raw + since : raw;
     if (moving && ccTick < 3 && t > ccTick * 1.5) { ccTick++; hideCaptions(); } // 시작 직후 세 번만 자막을 끈다
     fill.style.width = `${Math.max(0, Math.min(1, t / len)) * 100}%`;
-    if (!moving || t < 0 || t >= audio.duration) {
-      if (!audio.paused) audio.pause();
+    const target = Math.max(0, Math.min(t, audio.duration - 0.05 || 0));
+    const d = audio.currentTime - target;
+    if (!moving || t < 0) {
+      audio.muted = true; audio.playbackRate = 1;
+      if (Math.abs(d) > 0.6) audio.currentTime = target; // 소리 없이 제자리에 붙잡아 둔다
     } else {
-      if (audio.paused) audio.play().catch(() => {});
-      const d = audio.currentTime - t;
-      if (Math.abs(d) > 0.6) { audio.currentTime = t; audio.playbackRate = 1; }
-      else audio.playbackRate = Math.abs(d) > 0.08 ? (d > 0 ? 0.94 : 1.06) : 1;
+      if (Math.abs(d) > 0.6) { audio.currentTime = target; audio.playbackRate = 1; }
+      else audio.playbackRate = Math.abs(d) > 0.15 ? (d > 0 ? 0.97 : 1.03) : 1;
+      audio.muted = false;
     }
+    if (audio.paused && !done) audio.play().catch(() => {}); // 혹시 멈췄으면 다시 (막히면 재생 버튼이 다시 보인다)
     if (raw >= len - 0.15) finish();
   };
 
@@ -334,9 +339,9 @@ function clip(i) {
           } else if (e.data === YT.PlayerState.BUFFERING) {
             // 아주 잠깐의 버퍼링에는 해설을 멈추지 않는다 (멈췄다 켜기를 반복하면 오히려 끊겨 들린다)
             clearTimeout(bufTimer);
-            bufTimer = setTimeout(() => { if (player.getPlayerState() === YT.PlayerState.BUFFERING) { playing = false; audio.pause(); } }, 400);
+            bufTimer = setTimeout(() => { if (player.getPlayerState() === YT.PlayerState.BUFFERING) { playing = false; audio.muted = true; } }, 400);
           } else if (e.data === YT.PlayerState.PAUSED) {
-            playing = false; audio.pause();
+            playing = false; audio.muted = true;
           } else if (e.data === YT.PlayerState.ENDED) {
             finish();
           }
@@ -348,10 +353,11 @@ function clip(i) {
 
   play.addEventListener('click', () => {
     if (!player || !player.playVideo) return;
-    // 휴대폰은 사용자가 누른 순간에만 소리를 낼 수 있어, 여기서 오디오를 한 번 깨워 둔다
-    audio.play().then(() => { if (!playing) audio.pause(); }).catch(() => {});
+    // 휴대폰은 사용자가 누른 순간에만 소리를 낼 수 있어, 여기서 해설을 (소리 끈 채로) 시작해 두고 끝까지 멈추지 않는다
     if (done) { done = false; stat.replays = (stat.replays || 0) + 1; player.seekTo(stim.start, true); audio.currentTime = 0; }
     else stat.plays++;
+    audio.muted = true;
+    audio.play().catch(() => { em.textContent = '소리를 켜려면 한 번 더 눌러 주세요'; });
     player.playVideo();
   });
   document.getElementById('shield').addEventListener('click', () => { // 영상을 누르면 일시정지
