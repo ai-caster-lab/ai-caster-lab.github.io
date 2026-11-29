@@ -565,10 +565,11 @@ function refreshAll() {
   if (!state.color) state.color = fig().main;
   if (state.pos) rebuildBody();
   document.getElementById('figTitle').textContent = state.pos ? figTitle() : '';
-  // 번호 = 설문을 끝낸 순서. 인원 제한은 없고, 먼저 마친 40명(모집 목표)은 '초판'으로 표시한다
+  // 번호 = 설문을 끝낸 순서. 인원 제한은 없고, 먼저 마친 40명(모집 목표)은 초판이다.
+  // 표기 규칙: 피규어에 새겨지는 표시(배지·바닥 각인·카드)는 영어 FIRST EDITION, 한국어 안내 문장은 '초판'
   document.getElementById('serial').textContent = state.no ? `No.${String(state.no).padStart(2, '0')}${firstEdition() ? ' · FIRST EDITION' : ''}` : '참여 기념';
   document.getElementById('serialNote').textContent = !state.no ? ''
-    : firstEdition() ? `연구에 ${state.no}번째로 참여한 분께 발급된 FIRST EDITION 피규어예요 (선착순 ${TOTAL}명 한정)`
+    : firstEdition() ? `연구에 ${state.no}번째로 참여한 분께 발급된 초판 피규어예요 · 선착순 ${TOTAL}명 한정 FIRST EDITION`
     : `연구에 ${state.no}번째로 참여한 분께 발급된 피규어예요`;
   applyColors();
   if (state.tier) { applyTier(); if (revealed) setAmbientSparkles(); } // 개봉 전에는 등급이 드러나지 않게
