@@ -1,6 +1,6 @@
 // 팀원용 관리자 페이지: 응답 현황, 시험 바로가기, 피규어 미리보기, 이 기기 기록 지우기
 import { SUPABASE, TEAMS, TOTAL, STIMULI } from './config.js';
-import { createCommentary } from './commentary.js';
+import { createCommentary } from './commentary.js?v=6';
 
 const KEYS = ['hai_survey_session', 'hai_survey_done', 'hai_test_db'];
 const TEAM_NAME = { t1: 'T1', geng: '젠지' };
@@ -117,7 +117,7 @@ function pvSync() {
   const a = pvCm.audio;
   // 휴대폰 확인용: 영상 시간 · 해설 시간 · 차이 · 소리 상태 · 위치 이동 횟수 (문제가 있으면 이 줄을 캡처해 주세요)
   document.getElementById('pvDebug').textContent =
-    `영상 ${raw.toFixed(1)}초 · 해설 ${a.currentTime.toFixed(1)}초 · 차이 ${r.d.toFixed(2)} · ${a.paused ? '해설 멈춤' : r.sound ? '소리 켬' : '소리 끔(대기)'}` +
+    `v6 · 누름 ${pvTaps} · 영상 ${raw.toFixed(1)}초 · 해설 ${a.currentTime.toFixed(1)}초 · 차이 ${r.d.toFixed(2)} · ${a.paused ? '해설 멈춤' : r.sound ? '소리 켬' : '소리 끔(대기)'}` +
     ` · ${r.moving ? '영상 흐름' : '영상 멈춤'} · 이동 ${r.seeks}회 · 끊김 ${r.pauses}회 · ${r.mode}/${r.ctx} · 유튜브 ${pvPlayer.getPlayerState()}${r.err ? ' · 오류 ' + r.err : ''}`;
   if (raw >= st.end - st.start - 0.15) { pvPlayer.pauseVideo(); pvCm.stop(); pvPlaying = false; clearInterval(pvTimer); pvTimer = null; }
 }
@@ -133,8 +133,9 @@ function pvStartVideo() {
   pvWant = false;
   pvPlayer.seekTo(STIMULI[pv.scene].start, true); pvPlayer.playVideo();
 }
+let pvTaps = 0;
 function pvStart() {
-  pvCc = 0;
+  pvCc = 0; pvTaps++;
   // 휴대폰은 '누른 순간'에만 소리를 시작할 수 있다. 영상이 준비 전이어도 해설은 지금 바로 시작해 둔다
   pvCm.start(0).catch(() => {});
   if (pvPlayer && pvPlayer.playVideo) pvStartVideo(); else pvWant = true;
