@@ -3,10 +3,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { TEAMS, TOTAL, MODEL_CREDIT } from './config.js';
-import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js';
-import { buildRelic } from './relics.js';
-import { usesModels, loadModel, loadSet, finishModel } from './models.js';
+import { TEAMS, TOTAL, MODEL_CREDIT } from './config.js?v=8';
+import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js?v=8';
+import { buildRelic } from './relics.js?v=8';
+import { usesModels, loadModel, loadSet, finishModel } from './models.js?v=8';
 
 const TIERS = [
   { key: 'legendary', label: 'LEGENDARY', p: 0.10 },
@@ -257,10 +257,18 @@ function rebuildBody() {
 }
 let modelsReady = Promise.resolve();
 let bodyLoading = false;
+// 피규어의 키·폭 (받침대 기준). 카메라가 피규어 윗부분이 화면 위쪽에 붙지 않게 거리를 정하는 데 쓴다
+let figFit = null;
 function setBody(built) {
   body.clear();
   body.add(built);
   bodyTick = built.userData.tick || null;
+  figure.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(built).applyMatrix4(figure.matrixWorld.clone().invert());
+  const ax = Math.max(Math.abs(box.min.x), Math.abs(box.max.x)), az = Math.max(Math.abs(box.min.z), Math.abs(box.max.z));
+  const bb = new THREE.Box3().setFromObject(base).applyMatrix4(figure.matrixWorld.clone().invert());
+  figFit = { top: box.max.y, r: Math.hypot(ax, az), bottom: bb.min.y, baseR: Math.max(bb.max.x, bb.max.z) };
+  placeCamera();
 }
 function layoutBase() {
   // 팀 세트는 받침대를 가로로 늘리고, 회전 중심과 후광을 낮춘다
@@ -428,13 +436,42 @@ function placeCamera() {
   camera.aspect = w / h;
   const portrait = camera.aspect < 0.8;
   camera.fov = portrait ? 38 : 30;
-  const dist = (portrait ? 8.0 : 7.0) * zoom * (isSet() ? (portrait ? 1.8 : 1.2) : 1); // 팀 세트는 넓어서 더 멀리서
-  const jx = (Math.random() - 0.5) * camShake, jy = (Math.random() - 0.5) * camShake;
-  camera.position.set(jx, PIVOT_Y + 0.45 * zoom + jy, dist);
-  camera.lookAt(jx * 0.5, PIVOT_Y + jy * 0.5, 0);
-  // 아래쪽 조작 패널에 가리지 않도록 화면 속 피규어를 위로 올린다
-  camera.setViewOffset(w, h, 0, h * (portrait ? 0.15 : 0.2), w, h); // 가로 화면은 패널이 아래를 더 가려서 더 올린다
+  const base = (portrait ? 8.0 : 7.0) * (isSet() ? (portrait ? 1.8 : 1.2) : 1); // 팀 세트는 넓어서 더 멀리서
+  const fit = frameFit(base, portrait ? 0.15 : 0.2);
+  // 아래쪽 조작 패널에 가리지 않도록 화면 속 피규어를 위로 올린다 (얼마나 올릴지는 frameFit이 정한다)
+  camera.setViewOffset(w, h, 0, h * fit.lift, w, h);
   camera.updateProjectionMatrix();
+  const jx = (Math.random() - 0.5) * camShake, jy = (Math.random() - 0.5) * camShake;
+  camera.position.set(jx, PIVOT_Y + 0.45 * zoom + jy, base * fit.m * zoom);
+  camera.lookAt(jx * 0.5, PIVOT_Y + jy * 0.5, 0);
+  camera.updateMatrixWorld();
+}
+// 피규어 꼭대기는 화면 위에서 TOP_ROOM 아래, 받침대 아래 끝은 조작 패널 위(PANEL_TOP)에 오도록 맞춘다.
+//   1) 원래 위치에서 다 들어오면 그대로 둔다 (대부분)
+//   2) 길쭉해서 위가 닿으면, 먼저 화면 속에서 아래로 내린다 (패널까지 여유가 있는 만큼)
+//   3) 그래도 안 들어가면 그때 조금씩 물러난다
+// 돌려도 넘지 않게 피규어·받침대를 원기둥으로 보고, PC·휴대폰 모두 같은 규칙을 쓴다.
+const TOP_ROOM = 0.15;  // 피규어 꼭대기 위에 남길 화면 높이 비율 (위쪽 'No.03 · FIRST EDITION' 표시 아래)
+const PANEL_TOP = 0.72; // 아래 조작 패널이 시작하는 높이 비율
+let fitKey = '', fitVal = { m: 1, lift: 0.2 };
+function frameFit(base, lift0) {
+  if (!figFit || isSet()) return { m: 1, lift: lift0 };
+  const key = `${camera.aspect}|${camera.fov}|${figFit.top}|${figFit.r}|${base}|${lift0}`;
+  if (key === fitKey) return fitVal;
+  const ring = (y, r) => [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([x, z]) => new THREE.Vector3(x * r, y, z * r));
+  const tops = ring(figFit.top, figFit.r), bottoms = ring(figFit.bottom, figFit.baseR);
+  camera.clearViewOffset(); camera.updateProjectionMatrix();
+  const frac = v => (1 - v.clone().project(camera).y) / 2; // 화면 위에서부터의 비율
+  let out = { m: 1, lift: lift0 };
+  for (let m = 1, i = 0; i < 40; i++, m *= 1.03) {
+    camera.position.set(0, PIVOT_Y + 0.45, base * m); camera.lookAt(0, PIVOT_Y, 0); camera.updateMatrixWorld();
+    const yT = Math.min(...tops.map(frac)), yB = Math.max(...bottoms.map(frac));
+    if (yT - lift0 >= TOP_ROOM && yB - lift0 <= PANEL_TOP) { out = { m, lift: lift0 }; break; }
+    if (yB - yT <= PANEL_TOP - TOP_ROOM) { out = { m, lift: Math.min(lift0, yT - TOP_ROOM) }; break; }
+    out = { m, lift: lift0 };
+  }
+  fitKey = key; fitVal = out;
+  return out;
 }
 function resize() {
   renderer.setSize(window.innerWidth, window.innerHeight, false);

@@ -42,16 +42,16 @@ export const POSITIONS = ['top', 'jungle', 'mid', 'adc', 'support'];
 //   metal: 금속감 배율 (나무·천까지 금속처럼 번쩍이면 낮춘다, 기본 1)
 //   예) t1_adc: { file: 'models/t1_adc.glb', rotY: 0, height: 2.0 },
 export const MODELS = {
-  t1_top: { file: 'models/t1_top.glb', rotY: 0, height: 2.2 },        // 제이스: 머큐리 해머
+  t1_top: { file: 'models/t1_top.glb', rotY: 0, height: 1.85 },        // 제이스: 머큐리 해머
   t1_jungle: { file: 'models/t1_jungle.glb', rotY: 0, height: 1.6 },  // 신 짜오: 양날 창 + 거치대
-  t1_mid: { file: 'models/t1_mid.glb', rotY: 0, height: 2.1 },        // 아지르: 매 투구 + 태양 원반 + 창
+  t1_mid: { file: 'models/t1_mid.glb', rotY: 0, height: 1.85 },        // 아지르: 매 투구 + 태양 원반 + 창
   t1_adc: { file: 'models/t1_adc.glb', rotY: 0, height: 1.9 },        // 진: 은빛 가면 + 장총 + 탄환 4발
   t1_support: { file: 'models/t1_support.glb', rotY: 0, height: 1.6 }, // 바드: 천상의 뿔피리 + 차임 + 밉
   geng_top: { file: 'models/geng_top.glb', rotY: 0, height: 1.8 },        // 크산테: X자로 엇갈린 돌 톤파 한 쌍
-  geng_jungle: { file: 'models/geng_jungle.glb', rotY: 0, height: 2.1, metal: 0.4 },  // 리신: 수련 목인 + 붉은 안대 + 금빛 용
-  geng_mid: { file: 'models/geng_mid.glb', rotY: 0, height: 2.0 },        // 카시오페아: 코브라 왕관 + 똬리 튼 꼬리
-  geng_adc: { file: 'models/geng_adc.glb', rotY: 0, height: 2.1 },        // 이즈리얼: 비전 건틀릿 + 고글
-  geng_support: { file: 'models/geng_support.glb', rotY: 0, height: 2.0 }, // 뽀삐: 오를론의 망치 + 둥근 방패
+  geng_jungle: { file: 'models/geng_jungle.glb', rotY: 0, height: 1.85, metal: 0.4 },  // 리신: 수련 목인 + 붉은 안대 + 금빛 용
+  geng_mid: { file: 'models/geng_mid.glb', rotY: 0, height: 1.8 },        // 카시오페아: 코브라 왕관 + 똬리 튼 꼬리
+  geng_adc: { file: 'models/geng_adc.glb', rotY: 0, height: 1.7 },        // 이즈리얼: 비전 건틀릿 + 고글
+  geng_support: { file: 'models/geng_support.glb', rotY: 0, height: 1.85 }, // 뽀삐: 오를론의 망치 + 둥근 방패
 };
 // 3D 모델을 만든 도구 (피규어 화면 아래에 표시). 무료 요금제 결과물은 출처 표시가 필요한 경우가 있다
 export const MODEL_CREDIT = '';
