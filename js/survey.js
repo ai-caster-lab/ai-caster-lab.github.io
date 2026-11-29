@@ -256,7 +256,7 @@ function clip(i) {
   app.innerHTML = `<section class="screen">
     <div class="kicker">ROUND ${i + 1} / 2</div>
     <h1>${i === 0 ? '첫 번째' : '두 번째'} 장면</h1>
-    <p class="muted">🔊 소리를 켜고 끝까지 봐 주세요. 영상이 끝나면 다음으로 넘어갈 수 있어요.</p>
+    <p class="muted">🔊 소리를 켜고 끝까지 봐 주세요. 영상이 끝나면 다음으로 넘어갈 수 있어요.<br>유튜브 광고가 먼저 나올 수 있어요. 광고가 끝나면 장면과 AI 해설이 함께 시작돼요.</p>
     <div class="bc-bar"><span class="live"><i></i>REPLAY</span>${showLabel ? `<span class="label">${LABELS[version]}</span>` : ''}</div>
     <div class="broadcast">
       <div id="yt"></div>
@@ -274,7 +274,7 @@ function clip(i) {
   audio.preload = 'auto';
   const stat = S.video[i] = S.video[i] || { scene, version, plays: 0, pauses: 0, ended: false };
   const len = stim.end - stim.start;
-  let player = null, playing = false, timer = null, done = stat.ended;
+  let player = null, playing = false, timer = null, done = stat.ended, ccTick = 0;
   // 유튜브 자동 자막에는 원래 중계진의 말이 나오므로 끈다
   // 유튜브 계정에서 '자막 항상 표시'를 켜 둔 사람은 재생 중에 자막이 다시 붙을 수 있어, 재생하는 동안 계속 끈다
   const hideCaptions = () => {
@@ -298,7 +298,7 @@ function clip(i) {
   const sync = () => {
     if (!player || !player.getCurrentTime) return;
     const t = player.getCurrentTime() - stim.start;
-    if (playing && t < 4) hideCaptions(); // 처음 몇 초 동안 자막이 늦게 붙는 경우까지 막는다
+    if (playing && (++ccTick % 5 === 0 || t < 4)) hideCaptions(); // 재생 내내 1초마다 자막을 끈다 (계정 설정·버퍼링 뒤 다시 붙는 경우)
     fill.style.width = `${Math.max(0, Math.min(1, t / len)) * 100}%`;
     if (playing && Math.abs(audio.currentTime - t) > 0.3 && t >= 0 && t < audio.duration) audio.currentTime = t;
     if (t >= len - 0.15) finish();

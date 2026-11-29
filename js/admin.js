@@ -109,7 +109,7 @@ function pvHideCc() {
 function pvSync() {
   if (!pvPlayer || !pvPlayer.getCurrentTime) return;
   const st = STIMULI[pv.scene], t = pvPlayer.getCurrentTime() - st.start;
-  if (t < 4) pvHideCc();
+  if (t < 4 || Math.round(t * 5) % 5 === 0) pvHideCc();
   if (Math.abs(pvAudio.currentTime - t) > 0.3 && t >= 0 && t < pvAudio.duration) pvAudio.currentTime = t;
   if (t >= st.end - st.start - 0.15) { pvPlayer.pauseVideo(); pvAudio.pause(); clearInterval(pvTimer); }
 }
