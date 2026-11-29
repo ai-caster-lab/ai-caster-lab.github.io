@@ -8,9 +8,10 @@
 //    → 파일 전체(약 400KB)를 먼저 메모리에 받아 둔다. 위치 이동이 즉시 끝난다.
 // 3) 위치를 옮기는 중에는 또 옮기지 않고, 옮기기는 1초에 한 번까지만. 옮겨서 맞을 때까지는 소리를 끈다.
 // 4) 휴대폰은 영상 시간을 띄엄띄엄 알려 주므로, 마지막으로 바뀐 뒤 흐른 시간을 더해 추정한다(최대 1초).
-//    영상 시간이 1.5초 넘게 그대로면 '멈춤'(광고·버퍼링)으로 본다.
+//    영상 시간이 1.2초 넘게 그대로면 '멈춤'(광고·버퍼링)으로 본다. 재생 버튼을 누른 뒤 영상 시간이 한 번이라도
+//    실제로 바뀌기 전까지는 흐르는 것으로 보지 않는다 (시작 전 광고 동안 해설이 새어 나오지 않게).
 
-const MOVING_WINDOW = 1.5; // 이 시간 넘게 영상 시간이 그대로면 멈춘 것으로 본다(초)
+const MOVING_WINDOW = 1.2; // 이 시간 넘게 영상 시간이 그대로면 멈춘 것으로 본다(초). 휴대폰의 1초 간격 갱신은 견딘다
 const SEEK_IF = 0.6;       // 이보다 크게 어긋나면 위치를 옮긴다(초)
 const NUDGE_IF = 0.15;     // 이보다 크게 어긋나면 재생 속도를 살짝 바꿔 맞춘다(초)
 const SEEK_GAP = 1000;     // 위치 이동 사이 최소 간격(ms)
@@ -30,7 +31,7 @@ export function createCommentary(src) {
       setTimeout(res, 3000);
     }));
 
-  let lastRaw = null, lastMoveAt = 0, lastSeekAt = 0, active = false;
+  let lastRaw = null, lastMoveAt = 0, lastSeekAt = 0, active = false, seenMove = false;
   const info = { seeks: 0, err: '', t: 0, moving: false, d: 0 };
   audio.addEventListener('seeking', () => { info.seeks++; });
 
@@ -43,16 +44,16 @@ export function createCommentary(src) {
       active = true;
       audio.muted = true;
       try { audio.currentTime = from; } catch { /* 아직 준비 전이면 무시 */ }
-      lastRaw = null;
+      lastRaw = null; seenMove = false;
       return audio.play().catch(e => { info.err = e.name; throw e; });
     },
     stop() { active = false; audio.pause(); },
     // 영상 상태로 해설을 맞춘다. raw = 영상 시간 - 구간 시작, playing = 유튜브가 '재생 중'이라고 알렸는지
     step(raw, playing) {
       const now = performance.now();
-      if (raw !== lastRaw) { lastRaw = raw; lastMoveAt = now; }
+      if (raw !== lastRaw) { if (lastRaw !== null) seenMove = true; lastRaw = raw; lastMoveAt = now; }
       const since = (now - lastMoveAt) / 1000;
-      const moving = playing && since < MOVING_WINDOW;
+      const moving = playing && seenMove && since < MOVING_WINDOW;
       const t = moving ? raw + Math.min(since, 1) : raw;
       const dur = audio.duration || 0;
       const target = Math.max(0, dur ? Math.min(t, dur - 0.05) : t);
