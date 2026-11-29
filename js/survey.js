@@ -1,7 +1,7 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
-import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=13';
-import * as store from './store.js?v=13';
-import { createCommentary } from './commentary.js?v=13';
+import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=14';
+import * as store from './store.js?v=14';
+import { createCommentary } from './commentary.js?v=14';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
 const SESSION_KEY = 'hai_survey_session';
@@ -284,6 +284,7 @@ function clip(i) {
       <button type="button" class="play" id="play"><div><span>▶</span><em>영상 불러오는 중…</em></div></button>
       <div class="vbar"><div id="vfill"></div></div>
     </div>
+    <p class="adnote hidden" id="adnote">⏳ 영상을 준비하고 있어요. 광고가 나오면 영상 오른쪽 아래 <b>'건너뛰기'</b>를 눌러도 돼요. 광고가 끝나면 장면과 AI 해설이 자동으로 시작돼요.</p>
     <p class="source">영상 출처: LCK 공식 유튜브 (${stim.source}) · 원래 중계 음성 대신 연구용 AI 해설(음성 생성: ElevenLabs)을 들려 드려요.<br>라이엇 게임즈의 지식재산 이용 정책에 따라 사용했으며, 라이엇 게임즈·LCK의 후원을 받지 않은 학술 연구입니다.</p>
   </section>${nextButton('평가하러 가기')}`;
   const play = document.getElementById('play');
@@ -295,7 +296,15 @@ function clip(i) {
   const stat = S.video[i] = S.video[i] || { scene, version, plays: 0, pauses: 0, ended: false };
   const len = stim.end - stim.start;
   let player = null, playing = false, timer = null, done = stat.ended, ccTick = 0, bufTimer = null;
-  let ytReadyNow = false, cmReadyNow = false;
+  let ytReadyNow = false, cmReadyNow = false, adTimer = null;
+  // 광고: 재생을 눌렀는데 1.5초 안에 장면이 시작되지 않으면 광고(또는 긴 로딩) 중으로 본다.
+  // 그동안은 덮개를 치워 유튜브의 '건너뛰기' 버튼을 누를 수 있게 하고, 장면이 시작되면 다시 덮는다.
+  const shield = document.getElementById('shield'), adnote = document.getElementById('adnote');
+  const adWait = on => {
+    shield.style.pointerEvents = on ? 'none' : '';
+    adnote.classList.toggle('hidden', !on);
+    if (on) { play.classList.add('hidden'); stat.adWaits = (stat.adWaits || 0) + 1; }
+  };
   // 유튜브 자동 자막에는 원래 중계진의 말이 나오므로 끈다
   // 유튜브 계정에서 '자막 항상 표시'를 켜 둔 사람은 재생 중에 자막이 다시 붙을 수 있어, 재생하는 동안 계속 끈다
   const hideCaptions = () => {
@@ -336,7 +345,7 @@ function clip(i) {
         onReady: () => { player.mute(); hideCaptions(); ytReadyNow = true; readyCheck(); },
         onStateChange: e => {
           if (e.data === YT.PlayerState.PLAYING) {
-            clearTimeout(bufTimer);
+            clearTimeout(bufTimer); clearTimeout(adTimer); adWait(false);
             playing = true; play.classList.add('hidden'); hideCaptions();
             if (!timer) timer = setInterval(sync, 150); // 한 번 켜면 화면을 떠날 때까지 계속 맞춘다 (멈춤 중에도 소리를 끄고 붙잡아 둠)
           } else if (e.data === YT.PlayerState.BUFFERING) {
@@ -345,6 +354,8 @@ function clip(i) {
             bufTimer = setTimeout(() => { if (player.getPlayerState() === YT.PlayerState.BUFFERING) playing = false; }, 400);
           } else if (e.data === YT.PlayerState.PAUSED) {
             playing = false;
+            // 덮개가 없을 때(광고 직후 등) 영상을 눌러 멈췄어도 이어서 볼 수 있게 재생 버튼을 다시 보여 준다
+            if (!done && shield.style.pointerEvents !== 'none') { play.classList.remove('hidden'); em.textContent = '탭해서 이어서 재생'; }
           } else if (e.data === YT.PlayerState.ENDED) {
             finish();
           }
@@ -362,12 +373,14 @@ function clip(i) {
     else stat.plays++;
     cm.start(from).catch(() => { em.textContent = '소리를 켜려면 한 번 더 눌러 주세요'; play.classList.remove('hidden'); });
     player.playVideo();
+    clearTimeout(adTimer);
+    adTimer = setTimeout(() => { if (!playing && !done) adWait(true); }, 1500);
   });
   document.getElementById('shield').addEventListener('click', () => { // 영상을 누르면 일시정지
     if (playing && !done) { player.pauseVideo(); stat.pauses++; play.classList.remove('hidden'); em.textContent = '탭해서 이어서 재생'; }
   });
   next.addEventListener('click', () => {
-    clearInterval(timer); clearTimeout(bufTimer); cm.stop();
+    clearInterval(timer); clearTimeout(bufTimer); clearTimeout(adTimer); cm.stop();
     if (player && player.destroy) player.destroy();
     go(`rate${i}`);
   });

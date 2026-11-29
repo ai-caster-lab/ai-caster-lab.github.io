@@ -1,6 +1,6 @@
 // 팀원용 관리자 페이지: 응답 현황, 시험 바로가기, 피규어 미리보기, 이 기기 기록 지우기
-import { SUPABASE, TEAMS, TOTAL, STIMULI } from './config.js?v=13';
-import { createCommentary } from './commentary.js?v=13';
+import { SUPABASE, TEAMS, TOTAL, STIMULI } from './config.js?v=14';
+import { createCommentary } from './commentary.js?v=14';
 
 const KEYS = ['hai_survey_session', 'hai_survey_done', 'hai_test_db'];
 const TEAM_NAME = { t1: 'T1', geng: '젠지' };
@@ -99,7 +99,7 @@ function pvLoad() {
     pvPlayer = new YT.Player('pvYt', { videoId: st.youtube, playerVars: vars, events: {
       onReady: () => { pvPlayer.mute(); pvHideCc(); if (pvWant) pvStartVideo(); },
       onStateChange: e => {
-        if (e.data === YT.PlayerState.PLAYING) { clearTimeout(pvBuf); pvPlaying = true; pvHideCc(); if (!pvTimer) pvTimer = setInterval(pvSync, 150); }
+        if (e.data === YT.PlayerState.PLAYING) { clearTimeout(pvBuf); clearTimeout(pvAd); pvShieldOn(true); pvPlaying = true; pvHideCc(); if (!pvTimer) pvTimer = setInterval(pvSync, 150); }
         else if (e.data === YT.PlayerState.BUFFERING) { clearTimeout(pvBuf); pvBuf = setTimeout(() => { if (pvPlayer.getPlayerState() === YT.PlayerState.BUFFERING) pvPlaying = false; }, 400); }
         else pvPlaying = false;
       },
@@ -114,7 +114,7 @@ function pvSync() {
   const a = pvCm.audio;
   // 휴대폰 확인용: 영상 시간 · 해설 시간 · 차이 · 소리 상태 · 위치 이동 횟수 (문제가 있으면 이 줄을 캡처해 주세요)
   document.getElementById('pvDebug').textContent =
-    `v13 · 누름 ${pvTaps} · 영상 ${raw.toFixed(1)}초 · 해설 ${a.currentTime.toFixed(1)}초 · 차이 ${r.d.toFixed(2)} · ${r.sound ? '소리 켬' : '소리 끔(대기)'}` +
+    `v14 · 누름 ${pvTaps} · 영상 ${raw.toFixed(1)}초 · 해설 ${a.currentTime.toFixed(1)}초 · 차이 ${r.d.toFixed(2)} · ${r.sound ? '소리 켬' : '소리 끔(대기)'}` +
     ` · ${r.moving ? '영상 흐름' : '영상 멈춤'} · 맞춤 ${r.seeks}회 · ${r.mode}/${r.ctx} · 유튜브 ${pvPlayer.getPlayerState()}${r.err ? ' · 오류 ' + r.err : ''}`;
   if (raw >= st.end - st.start - 0.15) { pvPlayer.pauseVideo(); pvCm.stop(); pvPlaying = false; clearInterval(pvTimer); pvTimer = null; }
 }
@@ -130,14 +130,18 @@ function pvStartVideo() {
   pvWant = false;
   pvPlayer.seekTo(STIMULI[pv.scene].start, true); pvPlayer.playVideo();
 }
-let pvTaps = 0;
+let pvTaps = 0, pvAd = null;
+// 설문과 같이: 재생을 눌렀는데 1.5초 안에 장면이 안 나오면 광고 중으로 보고 덮개를 치워 '건너뛰기'를 누를 수 있게 한다
+function pvShieldOn(on) { document.getElementById('pvShield').style.pointerEvents = on ? '' : 'none'; }
 function pvStart() {
   pvCc = 0; pvTaps++;
+  clearTimeout(pvAd);
+  pvAd = setTimeout(() => { if (!pvPlaying) { pvShieldOn(false); document.getElementById('pvDebug').textContent = '광고 또는 로딩 중 · 광고의 \'건너뛰기\'를 눌러도 돼요. 끝나면 장면과 해설이 자동으로 시작돼요'; } }, 1500);
   // 휴대폰은 '누른 순간'에만 소리를 시작할 수 있다. 영상이 준비 전이어도 해설은 지금 바로 시작해 둔다
   pvCm.start(0).catch(() => {});
   if (pvPlayer && pvPlayer.playVideo) pvStartVideo(); else pvWant = true;
 }
-function pvHalt() { pvWant = false; if (pvPlayer && pvPlayer.pauseVideo) pvPlayer.pauseVideo(); pvCm.stop(); clearInterval(pvTimer); pvTimer = null; }
+function pvHalt() { pvWant = false; clearTimeout(pvAd); pvShieldOn(true); if (pvPlayer && pvPlayer.pauseVideo) pvPlayer.pauseVideo(); pvCm.stop(); clearInterval(pvTimer); pvTimer = null; }
 document.getElementById('pvPlay').addEventListener('click', pvStart);
 document.getElementById('pvStop').addEventListener('click', pvHalt);
 // 유튜브 화면을 직접 누르면 해설이 시작되지 않으므로(소리를 켤 수 없음), 화면 위를 덮어 우리 버튼처럼 동작하게 한다

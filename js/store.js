@@ -1,5 +1,5 @@
 // 응답 저장소. Supabase가 설정되어 있으면 서버 함수(schema.sql)를 부르고, 아니면 이 브라우저에만 저장하는 테스트 모드.
-import { SUPABASE } from './config.js?v=13';
+import { SUPABASE } from './config.js?v=14';
 
 export const testMode = !SUPABASE.url || !SUPABASE.anonKey;
 

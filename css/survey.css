@@ -95,8 +95,10 @@ select option { color: #111; }
 .broadcast { position: relative; margin: 0 -16px 14px; background: #000; aspect-ratio: 16 / 9; overflow: hidden; }
 @media (min-width: 592px) { .broadcast { margin: 0 0 14px; border-radius: 0 0 14px 14px; } }
 .broadcast video, .broadcast iframe, #yt { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border: 0; background: #000; }
-/* 유튜브 플레이어 위를 덮어 참가자가 직접 조작(건너뛰기·유튜브로 이동)하지 못하게 한다 */
+/* 유튜브 플레이어 위를 덮어 참가자가 직접 조작(장면 건너뛰기·유튜브로 이동)하지 못하게 한다. 광고 중에만 치운다 (survey.js adWait) */
 .yt-shield { position: absolute; inset: 0; z-index: 2; }
+/* 광고·로딩 중 안내 (이때만 덮개를 치워 유튜브의 건너뛰기 버튼을 누를 수 있다) */
+.adnote { font-size: 13px; line-height: 1.5; color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; margin: -6px 0 12px; }
 .source { font-size: 11px; line-height: 1.5; color: var(--muted); margin: -6px 0 10px; }
 /* 방송 정보 띠: 영상 바깥 위에 둔다. 영상 안의 점수판·로고를 가리지 않기 위해서 */
 .bc-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 14px -16px 0; padding: 8px 12px;
