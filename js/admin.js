@@ -91,7 +91,7 @@ function pvHideCc() {
 function pvLoad() {
   const st = STIMULI[pv.scene];
   if (pvCm) pvCm.stop();
-  clearInterval(pvTimer); pvTimer = null; pvPlaying = false;
+  clearInterval(pvTimer); pvTimer = null; pvPlaying = false; pvWant = false;
   pvCm = createCommentary(st.audio[pv.view]);
   document.getElementById('pvInfo').textContent = `${st.source} · ${st.start}~${st.end}초 · 해설 파일 ${st.audio[pv.view]}`;
   document.getElementById('pvDebug').textContent = '해설 파일 불러오는 중…';
@@ -100,7 +100,7 @@ function pvLoad() {
   if (pvPlayer) { pvPlayer.destroy(); pvPlayer = null; }
   loadYT().then(YT => {
     pvPlayer = new YT.Player('pvYt', { videoId: st.youtube, playerVars: vars, events: {
-      onReady: () => { pvPlayer.mute(); pvHideCc(); },
+      onReady: () => { pvPlayer.mute(); pvHideCc(); if (pvWant) pvStartVideo(); },
       onStateChange: e => {
         if (e.data === YT.PlayerState.PLAYING) { clearTimeout(pvBuf); pvPlaying = true; pvHideCc(); if (!pvTimer) pvTimer = setInterval(pvSync, 150); }
         else if (e.data === YT.PlayerState.BUFFERING) { clearTimeout(pvBuf); pvBuf = setTimeout(() => { if (pvPlayer.getPlayerState() === YT.PlayerState.BUFFERING) pvPlaying = false; }, 400); }
@@ -128,12 +128,20 @@ for (const [id, key] of [['scenePick', 'scene'], ['viewPick', 'view']]) {
     pvLoad();
   }));
 }
-document.getElementById('pvPlay').addEventListener('click', () => {
-  if (!pvPlayer || !pvPlayer.playVideo) return;
-  pvCc = 0;
-  // 휴대폰은 누른 순간에만 소리를 시작할 수 있어, 여기서 해설을 소리 끈 채로 시작해 두고 끝까지 멈추지 않는다
-  pvCm.start(0).catch(() => {});
+let pvWant = false; // 재생 버튼을 눌렀는데 영상이 아직 준비 전이면, 준비되는 대로 재생한다
+function pvStartVideo() {
+  pvWant = false;
   pvPlayer.seekTo(STIMULI[pv.scene].start, true); pvPlayer.playVideo();
-});
-document.getElementById('pvStop').addEventListener('click', () => { if (pvPlayer) pvPlayer.pauseVideo(); pvCm.stop(); clearInterval(pvTimer); pvTimer = null; });
+}
+function pvStart() {
+  pvCc = 0;
+  // 휴대폰은 '누른 순간'에만 소리를 시작할 수 있다. 영상이 준비 전이어도 해설은 지금 바로 시작해 둔다
+  pvCm.start(0).catch(() => {});
+  if (pvPlayer && pvPlayer.playVideo) pvStartVideo(); else pvWant = true;
+}
+function pvHalt() { pvWant = false; if (pvPlayer && pvPlayer.pauseVideo) pvPlayer.pauseVideo(); pvCm.stop(); clearInterval(pvTimer); pvTimer = null; }
+document.getElementById('pvPlay').addEventListener('click', pvStart);
+document.getElementById('pvStop').addEventListener('click', pvHalt);
+// 유튜브 화면을 직접 누르면 해설이 시작되지 않으므로(소리를 켤 수 없음), 화면 위를 덮어 우리 버튼처럼 동작하게 한다
+document.getElementById('pvShield').addEventListener('click', () => { if (pvPlaying) pvHalt(); else pvStart(); });
 pvLoad();
