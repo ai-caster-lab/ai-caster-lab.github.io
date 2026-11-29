@@ -1,104 +1,115 @@
 // AI 해설 오디오를 유튜브 영상 시간에 맞추는 공통 로직 (설문 · 관리자 미리 듣기)
 //
+// 방식: 해설 mp3 전체를 받아 '소리 데이터'로 풀어 둔 뒤(Web Audio), 정해진 위치부터 바로 틀고 끈다.
+//   - <audio> 태그로 틀면 아이폰에서 위치 이동·재생 속도 변경 때마다 소리가 뚝뚝 끊겼다.
+//     풀어 둔 소리 데이터는 위치 이동이 즉시이고, 재생 속도를 건드릴 필요도 없다.
+//   - 시계는 소리 장치의 정확한 시계를 쓰므로, 휴대폰이 영상·오디오 시간을 띄엄띄엄 알려 줘도 흔들리지 않는다.
+//
 // 휴대폰에서 지켜야 할 것
-// 1) 소리 재생은 '사용자가 누른 순간'에만 시작할 수 있다 → 재생 버튼을 누를 때 start()로 한 번 시작하고,
-//    그 뒤로는 끝날 때까지 멈추지 않는다. 영상이 멈춰 있으면(광고·버퍼링·일시정지) 소리만 끄고 제자리에 붙잡아 둔다.
-// 2) 해설 파일을 네트워크에서 조금씩 받으면, 위치를 옮길 때마다 그 부분을 다시 받느라 해설이 멈춘다.
-//    그러면 계속 어긋나서 또 옮기고… 를 반복해 0.6초씩 건너뛰며 소리가 안 난다.
-//    → 파일 전체(약 400KB)를 먼저 메모리에 받아 둔다. 위치 이동이 즉시 끝난다.
-// 3) 위치를 옮기는 중에는 또 옮기지 않고, 옮기기는 1초에 한 번까지만. 옮겨서 맞을 때까지는 소리를 끈다.
-// 5) 아이폰은 '소리 끈 채로' 시작한 재생을 나중에(손가락으로 누르지 않은 때) 소리 켜면 재생을 멈춰 버린다.
-//    → 오디오 자체는 처음부터 소리 켠 채로 재생하고, 소리 크기 조절기(Web Audio)로 0/1만 바꾼다.
-// 4) 휴대폰은 영상 시간을 띄엄띄엄 알려 주므로, 마지막으로 바뀐 뒤 흐른 시간을 더해 추정한다(최대 1초).
-//    영상 시간이 1.2초 넘게 그대로면 '멈춤'(광고·버퍼링)으로 본다. 재생 버튼을 누른 뒤 영상 시간이 한 번이라도
-//    실제로 바뀌기 전까지는 흐르는 것으로 보지 않는다 (시작 전 광고 동안 해설이 새어 나오지 않게).
+// 1) 소리는 '사용자가 누른 순간'에만 켤 수 있다 → 재생 버튼을 누를 때 start()로 소리 장치를 깨운다.
+// 2) 아이폰 무음 스위치가 켜져 있어도 들리도록, 소리 종류를 '재생'으로 정하고 무음 오디오를 하나 같이 틀어 둔다.
+// 3) 휴대폰은 영상 시간을 띄엄띄엄 알려 주므로, 마지막으로 바뀐 뒤 흐른 시간을 더해 추정한다(최대 1초).
+//    영상 시간이 1.2초 넘게 그대로면 '멈춤'(광고·버퍼링)으로 보고 해설을 끈다. 재생 버튼을 누른 뒤
+//    영상 시간이 한 번이라도 실제로 바뀌기 전까지는 틀지 않는다 (시작 전 광고 동안 해설이 새어 나오지 않게).
+// 4) 해설은 한번 틀면 소리 장치 시계로 흘러가게 두고, 영상과 0.35초 넘게 어긋날 때만 다시 맞춘다(최대 1.5초에 한 번).
 
-const MOVING_WINDOW = 1.2; // 이 시간 넘게 영상 시간이 그대로면 멈춘 것으로 본다(초). 휴대폰의 1초 간격 갱신은 견딘다
-const SEEK_IF = 0.6;       // 이보다 크게 어긋나면 위치를 옮긴다(초)
-const NUDGE_IF = 0.15;     // 이보다 크게 어긋나면 재생 속도를 살짝 바꿔 맞춘다(초)
-const SEEK_GAP = 1000;     // 위치 이동 사이 최소 간격(ms)
+const MOVING_WINDOW = 1.2; // 이 시간 넘게 영상 시간이 그대로면 멈춘 것으로 본다(초)
+const RESYNC_IF = 0.35;    // 이보다 크게 어긋나면 해설 위치를 다시 맞춘다(초)
+const RESYNC_GAP = 1500;   // 다시 맞추기 사이 최소 간격(ms)
+const FADE = 0.015;        // 틀고 끌 때 '틱' 소리가 나지 않게 아주 짧게 페이드(초)
+
+// 소리 장치는 페이지에 하나만 (아이폰은 개수 제한이 있다)
+let ctx = null;
+function getCtx() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) ctx = new AC();
+  }
+  return ctx;
+}
+// 무음 스위치를 무시하게 하는 무음 오디오 (0.5초짜리 무음 wav를 반복)
+let keepAlive = null;
+function silentWav() {
+  const n = 4000, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+  const w = (o, s) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, 'data'); v.setUint32(40, n * 2, true);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+function decode(c, buf) {
+  return new Promise((res, rej) => {
+    const p = c.decodeAudioData(buf, res, rej); // 옛 사파리는 콜백 방식만 지원
+    if (p && p.then) p.then(res, rej);
+  });
+}
 
 export function createCommentary(src) {
-  const audio = new Audio();
-  audio.preload = 'auto';
-  audio.playsInline = true;
-  // 파일 전체를 메모리로 받아 둔다. 실패하면 원래 주소로 (컴퓨터에서는 그래도 잘 된다)
-  const ready = fetch(src)
-    .then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
-    .then(b => { audio.src = URL.createObjectURL(b); })
-    .catch(() => { audio.src = src; })
-    .then(() => new Promise(res => {
-      if (audio.readyState >= 1) return res();
-      audio.addEventListener('loadedmetadata', res, { once: true });
-      setTimeout(res, 3000);
-    }));
+  const info = { seeks: 0, pauses: 0, err: '', t: 0, moving: false, d: 0, sound: false, mode: 'webaudio', ctx: '' };
+  let buffer = null;
+  const c = getCtx();
+  const ready = (c ? fetch(src).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(a => decode(c, a)).then(b => { buffer = b; })
+    : Promise.reject(new Error('no-webaudio')))
+    .catch(e => { info.err = '불러오기 ' + (e.message || e.name); });
 
-  let lastRaw = null, lastMoveAt = 0, lastSeekAt = 0, active = false, seenMove = false;
-  let ctx = null, gain = null;
-  const info = { seeks: 0, pauses: 0, err: '', t: 0, moving: false, d: 0, sound: false, mode: 'muted' };
-  audio.addEventListener('seeking', () => { info.seeks++; });
-  audio.addEventListener('pause', () => { if (active) info.pauses++; }); // 우리가 멈추지 않았는데 멈춘 횟수 (휴대폰이 멈춘 것)
+  let node = null, nodeGain = null, nodeOffset = 0, nodeAt = 0; // 지금 틀고 있는 소리: nodeOffset초 위치를 ctx 시각 nodeAt에 틀었다
+  let lastRaw = null, lastMoveAt = 0, lastSyncAt = 0, active = false, seenMove = false;
 
-  // 소리 크기 조절기를 붙인다. 반드시 사용자가 누른 순간에 불러야 한다
-  function unlock() {
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* 옛 기기 */ }
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      try {
-        ctx = new AC();
-        gain = ctx.createGain(); gain.gain.value = 0;
-        ctx.createMediaElementSource(audio).connect(gain).connect(ctx.destination);
-        info.mode = 'gain';
-      } catch (e) { ctx = null; gain = null; info.err = 'ctx ' + e.name; return; }
-    }
-    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  const pos = () => node ? nodeOffset + (c.currentTime - nodeAt) : nodeOffset;
+  function halt() {
+    if (!node) return;
+    nodeOffset = pos();
+    const g = nodeGain, n = node, now = c.currentTime;
+    g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0, now + FADE);
+    try { n.stop(now + FADE + 0.01); } catch { /* 이미 멈춤 */ }
+    node = nodeGain = null;
   }
-  function sound(on) {
-    info.sound = on;
-    if (gain) { audio.muted = false; gain.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.02); }
-    else audio.muted = !on;
+  function playFrom(t, nowMs) {
+    halt();
+    if (!buffer || t >= buffer.duration - 0.05) { nodeOffset = t; return; }
+    const now = c.currentTime;
+    const g = c.createGain(); g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(1, now + FADE);
+    const n = c.createBufferSource(); n.buffer = buffer; n.connect(g).connect(c.destination);
+    n.start(now, Math.max(0, t));
+    node = n; nodeGain = g; nodeOffset = Math.max(0, t); nodeAt = now; lastSyncAt = nowMs; info.seeks++;
   }
 
-  function seek(to, now) { audio.currentTime = to; lastSeekAt = now; audio.playbackRate = 1; }
+  // 옛 코드(설문의 from = audio.currentTime 등)와 맞추기 위한 읽기 전용 모양
+  const audio = { get currentTime() { return pos(); }, get paused() { return !node; } };
 
   return {
     audio, ready, info,
-    // 사용자가 재생 버튼을 누른 순간 부른다 (소리 끈 채로 시작해 둔다)
-    start(from = 0) {
-      active = true;
-      unlock();
-      sound(false);
-      try { audio.currentTime = from; } catch { /* 아직 준비 전이면 무시 */ }
-      lastRaw = null; seenMove = false;
-      return audio.play().catch(e => { info.err = e.name; throw e; });
+    // 사용자가 재생 버튼을 누른 순간 부른다: 소리 장치를 깨운다
+    start() {
+      active = true; lastRaw = null; seenMove = false; halt(); nodeOffset = 0;
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* 옛 기기 */ }
+      if (!c) { info.err = 'Web Audio 없음'; return Promise.reject(new Error('no-webaudio')); }
+      try { // 아이폰: 누른 순간에 아주 짧은 무음을 한 번 틀어야 소리 장치가 풀린다
+        const s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0);
+      } catch { /* 무시 */ }
+      if (!keepAlive) { keepAlive = new Audio(silentWav()); keepAlive.loop = true; keepAlive.playsInline = true; }
+      keepAlive.play().catch(() => {});
+      return c.resume().catch(e => { info.err = e.name; throw e; });
     },
-    stop() { active = false; audio.pause(); },
+    stop() { active = false; halt(); if (keepAlive) keepAlive.pause(); },
     // 영상 상태로 해설을 맞춘다. raw = 영상 시간 - 구간 시작, playing = 유튜브가 '재생 중'이라고 알렸는지
     step(raw, playing) {
-      const now = performance.now();
-      if (raw !== lastRaw) { if (lastRaw !== null) seenMove = true; lastRaw = raw; lastMoveAt = now; }
-      const since = (now - lastMoveAt) / 1000;
-      const moving = playing && seenMove && since < MOVING_WINDOW;
+      const nowMs = performance.now();
+      if (raw !== lastRaw) { if (lastRaw !== null) seenMove = true; lastRaw = raw; lastMoveAt = nowMs; }
+      const since = (nowMs - lastMoveAt) / 1000;
+      const moving = active && playing && seenMove && since < MOVING_WINDOW;
       const t = moving ? raw + Math.min(since, 1) : raw;
-      const dur = audio.duration || 0;
-      const target = Math.max(0, dur ? Math.min(t, dur - 0.05) : t);
-      const d = audio.currentTime - target;
-      const canSeek = !audio.seeking && audio.readyState >= 2 && now - lastSeekAt > SEEK_GAP;
+      if (c && active && c.state !== 'running') c.resume().catch(() => {}); // 전화·알림 등으로 끊겼으면 다시 깨운다
       if (!moving || t < 0) {
-        sound(false); audio.playbackRate = 1;
-        if (Math.abs(d) > SEEK_IF && canSeek) seek(target, now);
-      } else if (Math.abs(d) > SEEK_IF) {
-        sound(false); // 맞춰질 때까지 소리 끔
-        if (canSeek) seek(target, now);
+        halt(); nodeOffset = Math.max(0, t);
+      } else if (!node) {
+        playFrom(t, nowMs);
       } else {
-        audio.playbackRate = Math.abs(d) > NUDGE_IF ? (d > 0 ? 0.97 : 1.03) : 1;
-        sound(!audio.seeking);
+        const d = pos() - t;
+        if (Math.abs(d) > RESYNC_IF && nowMs - lastSyncAt > RESYNC_GAP) playFrom(t, nowMs);
       }
-      if (active && audio.paused) audio.play().catch(e => { info.err = e.name; });
-      if (active && ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
-      info.ctx = ctx ? ctx.state : '없음';
-      Object.assign(info, { t, moving, d });
+      Object.assign(info, { t, moving, d: pos() - t, sound: Boolean(node), ctx: c ? c.state : '없음' });
       return info;
     },
   };
