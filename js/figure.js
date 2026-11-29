@@ -3,10 +3,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { TEAMS, TOTAL, MODEL_CREDIT } from './config.js?v=8';
-import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js?v=8';
-import { buildRelic } from './relics.js?v=8';
-import { usesModels, loadModel, loadSet, finishModel } from './models.js?v=8';
+import { TEAMS, TOTAL, MODEL_CREDIT } from './config.js?v=9';
+import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js?v=9';
+import { buildRelic } from './relics.js?v=9';
+import { usesModels, loadModel, loadSet, finishModel } from './models.js?v=9';
 
 const TIERS = [
   { key: 'legendary', label: 'LEGENDARY', p: 0.10 },
@@ -60,7 +60,7 @@ const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 
-const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 40); // near·far를 좁혀 깊이 정밀도를 높인다
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 40); // 가까이 확대해도 앞부분이 잘리지 않게 near를 작게
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0x222233, 0.35));
 const key = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -431,6 +431,8 @@ function tapCapsule() {
 
 // ---------- 카메라·확대 ----------
 let zoom = 1, camShake = 0;
+const ZOOM_MIN = 0.2; // 최대 5배 확대 (피규어 폭에 따라 zoomFloor가 더 막을 수 있다)
+let zoomFloor = ZOOM_MIN, focusY = 1.25;
 function placeCamera() {
   const w = window.innerWidth, h = window.innerHeight;
   camera.aspect = w / h;
@@ -442,8 +444,13 @@ function placeCamera() {
   camera.setViewOffset(w, h, 0, h * fit.lift, w, h);
   camera.updateProjectionMatrix();
   const jx = (Math.random() - 0.5) * camShake, jy = (Math.random() - 0.5) * camShake;
-  camera.position.set(jx, PIVOT_Y + 0.45 * zoom + jy, base * fit.m * zoom);
-  camera.lookAt(jx * 0.5, PIVOT_Y + jy * 0.5, 0);
+  // 너무 가까이 가서 피규어 속으로 들어가지 않게
+  zoomFloor = figFit ? Math.min(1, (figFit.r + 0.45) / (base * fit.m)) : ZOOM_MIN;
+  if (zoom < Math.max(ZOOM_MIN, zoomFloor)) zoom = Math.max(ZOOM_MIN, zoomFloor);
+  // 확대할수록 손가락·마우스로 가리킨 높이 쪽을 본다 (원래 크기로 돌아오면 다시 가운데)
+  const fy = (focusY - PIVOT_Y) * THREE.MathUtils.clamp((1 - zoom) / 0.6, 0, 1);
+  camera.position.set(jx, PIVOT_Y + fy + 0.45 * zoom + jy, base * fit.m * zoom);
+  camera.lookAt(jx * 0.5, PIVOT_Y + fy + jy * 0.5, 0);
   camera.updateMatrixWorld();
 }
 // 피규어 꼭대기는 화면 위에서 TOP_ROOM 아래, 받침대 아래 끝은 조작 패널 위(PANEL_TOP)에 오도록 맞춘다.
@@ -490,8 +497,18 @@ let yaw = REST_YAW, pitch = 0, vYaw = AUTO_SPIN_START, vPitch = 0;
 let dragVel = { yaw: 0, pitch: 0, t: 0 };
 const pointers = new Map();
 let pinch0 = null, tapStart = null, lastTap = 0;
-const ZOOM_MIN = 0.45, ZOOM_MAX = 1.6, ZOOM_HOLD = 3000; // 확대한 뒤 3초 동안은 그대로 두었다가 천천히 원래 크기로
+const ZOOM_MAX = 1.6, ZOOM_HOLD = 6000; // 확대한 뒤 6초 동안은 그대로 두었다가 천천히 원래 크기로
 let zoomHoldUntil = 0;
+// 화면의 한 점(clientX·Y) 아래에 있는 피규어 높이. 그 높이 쪽으로 확대한다
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3();
+function aimAt(x, y) {
+  if (zoom < 0.85) return; // 이미 확대한 뒤에는 보던 곳을 유지한다
+  ndc.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  if (!ray.ray.intersectPlane(plane, hit)) return;
+  const top = figFit ? figFit.top : PIVOT_Y + 0.8;
+  focusY = THREE.MathUtils.clamp(hit.y, 0.3, top - 0.15);
+}
 const qx = new THREE.Quaternion(), qy = new THREE.Quaternion();
 
 canvas.addEventListener('pointerdown', e => {
@@ -503,6 +520,7 @@ canvas.addEventListener('pointerdown', e => {
   if (pointers.size === 2) {
     const [a, b] = [...pointers.values()];
     pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom };
+    aimAt((a.x + b.x) / 2, (a.y + b.y) / 2);
   }
 });
 canvas.addEventListener('pointermove', e => {
@@ -544,6 +562,7 @@ window.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('lostpointercapture', endPointer);
 canvas.addEventListener('wheel', e => {
   e.preventDefault();
+  if (e.deltaY < 0) aimAt(e.clientX, e.clientY);
   zoom = THREE.MathUtils.clamp(zoom * (1 + e.deltaY * 0.001), ZOOM_MIN, ZOOM_MAX);
   zoomHoldUntil = performance.now() + ZOOM_HOLD;
   placeCamera();
@@ -557,7 +576,7 @@ function springBack(dt, now) {
   const pitchTarget = Math.sin(now / 1300) * 0.04;
   vPitch += (SPRING_K * (pitchTarget - pitch) - SPRING_C * vPitch) * dt;
   pitch = THREE.MathUtils.clamp(pitch + vPitch * dt, -PITCH_MAX, PITCH_MAX);
-  // 확대·축소는 손가락을 댄 동안과 마지막으로 조절한 뒤 3초 동안 유지하고, 그다음 천천히 원래 크기로
+  // 확대·축소는 손가락을 댄 동안과 마지막으로 조절한 뒤 6초 동안 유지하고, 그다음 천천히 원래 크기로
   if (pinch0) zoomHoldUntil = performance.now() + ZOOM_HOLD;
   if (performance.now() > zoomHoldUntil && Math.abs(zoom - 1) > 0.002) { zoom += (1 - zoom) * Math.min(1, dt * 1.2); placeCamera(); }
 }
