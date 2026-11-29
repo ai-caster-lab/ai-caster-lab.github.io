@@ -47,14 +47,14 @@ HAI 팀 프로젝트 「내 편만 드는 AI 해설자」의 온라인 실험 �
 ## 관리자 페이지
 `admin.html` (https://ai-caster-lab.github.io/admin.html, 링크 공유 금지)
 - 응답 현황: 완료 수(40명 목표), 팀별·칸별 완료 수, 미완료, 삭제 요청, 시험용 응답 수. 처음 한 번 `supabase/stats.sql`을 실행해야 보인다
-- 설문 시험 바로가기, 피규어 미리보기(팀·등급·번호 선택), 이 기기 기록 지우기
+- 설문 시험 바로가기, 피규어 미리보기(팀·포지션·등급 선택, SAMPLE로 보임), 이 기기 기록 지우기
 
 ## 팀원 시험용 주소
 - `index.html?fast=1` 처음부터 다시 + 영상을 끝까지 안 봐도 넘어감 (FAST TEST 표시)
 - `index.html?retake=1` 처음부터 다시 (영상은 끝까지)
 - `figure.html` 설문 없이 피규어 캡슐 바로 열기 (등급·번호는 이 기기에서 임의로)
 
-시험 응답은 pilot으로 표시된다. **본 모집 직전에 `supabase/reset_before_launch.sql`을 실행**해 시험 데이터와 피규어 번호를 지우고 No. 01부터 시작한다.
+시험 응답은 pilot으로 표시된다. **본 모집 직전에 `supabase/reset_before_launch.sql`을 실행**해 시험 데이터와 피규어 번호를 지우고 No. 01부터 시작한다. 시험 응답도 끝까지 마치면 피규어 번호를 하나 차지하므로, **본 모집을 시작한 뒤에는 설문을 끝까지 시험하지 않는다** (실제 참가자 번호가 밀린다).
 
 **모집 전 SQL 실행 순서 (Supabase SQL Editor, 각 한 번):** ① `supabase/assign_cell_balance.sql` (칸 배정을 T1·젠지 팬 기준으로 균형) ② `supabase/figure_token.sql` (피규어 인증 링크) ③ 시험이 다 끝난 뒤 `supabase/reset_before_launch.sql`.
 

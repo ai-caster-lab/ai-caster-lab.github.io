@@ -3,11 +3,11 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { TEAMS, TOTAL, MODEL_CREDIT } from './config.js?v=11';
-import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js?v=11';
-import { buildRelic } from './relics.js?v=11';
-import { usesModels, loadModel, loadSet, finishModel } from './models.js?v=11';
-import { getFigure } from './store.js?v=11';
+import { TEAMS, TOTAL, MODEL_CREDIT } from './config.js?v=12';
+import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js?v=12';
+import { buildRelic } from './relics.js?v=12';
+import { usesModels, loadModel, loadSet, finishModel } from './models.js?v=12';
+import { getFigure } from './store.js?v=12';
 
 const TIERS = [
   { key: 'legendary', label: 'LEGENDARY', p: 0.10 },
@@ -50,15 +50,22 @@ function fromToken(token) {
   for (const ch of token) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return { pos: POSITIONS[h % POSITIONS.length], team: (h >>> 7) % 2 ? 'geng' : 't1' };
 }
+// 'ok' = 확인됨, 'missing' = 서버에 없는 토큰(고친 링크), 'error' = 인터넷 문제 등으로 확인 못 함 (세 번까지 다시 시도)
 async function verify() {
-  try {
-    const f = await getFigure(state.token);
-    if (!f) return false;
-    const d = fromToken(state.token);
-    state.team = TEAMS[f.team]?.figure ? f.team : d.team;
-    state.tier = f.tier; state.no = f.no; state.pos = d.pos; state.color = null; state.verified = true;
-    return true;
-  } catch (err) { console.warn('피규어 확인 실패', err); return false; }
+  for (let i = 0; i < 3; i++) {
+    try {
+      const f = await getFigure(state.token);
+      if (!f) return 'missing';
+      const d = fromToken(state.token);
+      state.team = TEAMS[f.team]?.figure ? f.team : d.team;
+      state.tier = f.tier; state.no = f.no; state.pos = d.pos; state.color = null; state.verified = true;
+      return 'ok';
+    } catch (err) {
+      console.warn('피규어 확인 실패', err);
+      await new Promise(r => setTimeout(r, 1000 * (i + 1)));
+    }
+  }
+  return 'error';
 }
 function rollTier() {
   let r = Math.random();
@@ -836,9 +843,21 @@ async function start() {
     const btn = document.getElementById('openBtn'), intro = document.getElementById('intro');
     btn.disabled = true;
     if (!openFresh) { intro.classList.add('hidden'); capsule.visible = false; }
-    const ok = await verify();
+    const res = await verify();
     btn.disabled = false; intro.classList.remove('hidden'); capsule.visible = true;
-    if (!ok) {
+    if (res === 'error') {
+      // 진짜 참가자가 인터넷이 잠깐 끊긴 경우: '가짜 링크'처럼 보이지 않게, 다시 확인하기를 안내한다
+      document.querySelector('#intro .intro-title').textContent = '지금은 피규어를 확인할 수 없어요';
+      document.querySelector('#intro .intro-sub').textContent = '인터넷 연결을 확인한 뒤 아래 버튼을 눌러 주세요. 링크는 그대로 쓸 수 있어요';
+      document.getElementById('tapDots').classList.add('hidden');
+      document.querySelector('#intro .odds').classList.add('hidden');
+      const retry = btn.cloneNode(false); // 캡슐 두드리기 대신 다시 확인하기
+      retry.textContent = '↻ 다시 확인하기';
+      retry.addEventListener('click', () => location.reload());
+      btn.replaceWith(retry);
+      return;
+    }
+    if (res === 'missing') {
       state.token = null;
       sampleMode('확인할 수 없는 링크예요');
       toast('링크를 확인할 수 없어 예시로 보여 드려요');

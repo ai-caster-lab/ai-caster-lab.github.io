@@ -1,7 +1,7 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
-import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=11';
-import * as store from './store.js?v=11';
-import { createCommentary } from './commentary.js?v=11';
+import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=12';
+import * as store from './store.js?v=12';
+import { createCommentary } from './commentary.js?v=12';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
 const SESSION_KEY = 'hai_survey_session';
@@ -218,6 +218,8 @@ const screens = {
     next.addEventListener('click', async () => {
       next.disabled = true; next.textContent = '피규어 준비 중…';
       try {
+        // '완료' 저장이 서버에 닿은 뒤에 피규어를 요청한다 (제출 때 저장이 늦거나 실패했으면 여기서 다시 저장)
+        await store.saveResponse(S, true);
         const { no, tier, token } = await store.claimFigure(S.id);
         // 인증 링크: 주소에는 피규어 토큰만 넣고, 번호·등급·팀·포지션은 피규어 페이지가 서버에서 받아 온다
         // (토큰이 없으면 = 서버에 figure_token.sql을 아직 안 돌렸으면, 예전 방식으로 보내되 페이지가 SAMPLE로 보여 준다)

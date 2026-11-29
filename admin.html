@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>관리자 · 테스트 도구</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="css/survey.css">
+  <link rel="stylesheet" href="css/survey.css?v=12">
   <style>
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .btn { display: grid; place-items: center; min-height: 48px; padding: 10px; border-radius: 12px; border: 1px solid var(--line);
@@ -32,7 +32,7 @@
     <div class="card" id="stats"><p class="muted">불러오는 중…</p></div>
 
     <h2>2. 설문 시험하기</h2>
-    <p class="muted">여기서 시작한 응답은 시험용(pilot)으로 표시돼 분석과 현황에서 빠져요.</p>
+    <p class="muted">여기서 시작한 응답은 시험용(pilot)으로 표시돼 분석과 현황에서 빠져요. <b>단, 끝까지 마쳐 피규어를 받으면 피규어 번호는 하나 차지해요.</b> 본 모집을 시작한 뒤에는 끝까지 시험하지 말아 주세요 (실제 참가자 번호가 밀려요).</p>
     <div class="grid">
       <a class="btn main" href="index.html?fast=1">빠른 테스트<br><small>영상 건너뛰기 가능</small></a>
       <a class="btn" href="index.html?retake=1">처음부터 전체<br><small>영상 끝까지</small></a>
@@ -58,7 +58,7 @@
     <p class="muted" id="pvDebug" style="font-family:ui-monospace,monospace;font-size:12px"></p>
 
     <h2>4. 피규어 미리보기</h2>
-    <p class="muted">서버 번호를 쓰지 않는 미리보기예요. 실제로는 등급과 포지션이 각각 무작위로 정해져요.</p>
+    <p class="muted">모양·등급 연출만 보는 미리보기예요. 번호와 저장 버튼 없이 'SAMPLE'로 보여요 (진짜 피규어는 설문을 마친 사람의 인증 링크로만 보여요). 실제로는 등급과 포지션이 각각 무작위로 정해져요.</p>
     <div class="row2" id="teamPick">
       <button type="button" class="opt on" data-v="t1">T1 (레드)</button>
       <button type="button" class="opt" data-v="geng">젠지 (골드)</button>
@@ -75,10 +75,6 @@
       <button type="button" class="opt" data-v="rare">레어</button>
       <button type="button" class="opt on" data-v="normal">노멀</button>
     </div>
-    <div class="row2">
-      <label class="muted" style="align-self:center">번호</label>
-      <input id="noPick" type="number" min="1" value="7" style="flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;padding:0 12px">
-    </div>
     <div class="grid">
       <a class="btn main" id="openCapsule" href="#">캡슐 열기부터</a>
       <a class="btn" id="openFigure" href="#">피규어 바로 보기</a>
@@ -89,6 +85,6 @@
     <button type="button" class="btn warn" id="clear" style="width:100%">이 기기의 설문·피규어 기록 지우기</button>
     <p class="muted" id="clearMsg"></p>
   </main>
-  <script type="module" src="js/admin.js?v=11"></script>
+  <script type="module" src="js/admin.js?v=12"></script>
 </body>
 </html>

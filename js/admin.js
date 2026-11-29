@@ -1,6 +1,6 @@
 // 팀원용 관리자 페이지: 응답 현황, 시험 바로가기, 피규어 미리보기, 이 기기 기록 지우기
-import { SUPABASE, TEAMS, TOTAL, STIMULI } from './config.js?v=11';
-import { createCommentary } from './commentary.js?v=11';
+import { SUPABASE, TEAMS, TOTAL, STIMULI } from './config.js?v=12';
+import { createCommentary } from './commentary.js?v=12';
 
 const KEYS = ['hai_survey_session', 'hai_survey_done', 'hai_test_db'];
 const TEAM_NAME = { t1: 'T1', geng: '젠지' };
@@ -46,11 +46,8 @@ for (const [id, key] of [['teamPick', 'team'], ['tierPick', 'tier'], ['posPick',
     updateLinks();
   }));
 }
-const noInput = document.getElementById('noPick');
-noInput.addEventListener('input', updateLinks);
-function updateLinks() {
-  const no = Math.max(1, parseInt(noInput.value, 10) || 1);
-  const hash = `#team=${pick.team}&tier=${pick.tier}&pos=${pick.pos}&no=${no}&color=${TEAMS[pick.team].figure.main.slice(1)}`;
+function updateLinks() { // 미리보기 주소: 피규어 페이지가 SAMPLE로 보여 준다 (번호 없음)
+  const hash = `#team=${pick.team}&tier=${pick.tier}&pos=${pick.pos}&color=${TEAMS[pick.team].figure.main.slice(1)}`;
   document.getElementById('openCapsule').href = `figure.html?open=1${hash}`;
   document.getElementById('openFigure').href = `figure.html${hash}`;
 }
@@ -117,7 +114,7 @@ function pvSync() {
   const a = pvCm.audio;
   // 휴대폰 확인용: 영상 시간 · 해설 시간 · 차이 · 소리 상태 · 위치 이동 횟수 (문제가 있으면 이 줄을 캡처해 주세요)
   document.getElementById('pvDebug').textContent =
-    `v11 · 누름 ${pvTaps} · 영상 ${raw.toFixed(1)}초 · 해설 ${a.currentTime.toFixed(1)}초 · 차이 ${r.d.toFixed(2)} · ${r.sound ? '소리 켬' : '소리 끔(대기)'}` +
+    `v12 · 누름 ${pvTaps} · 영상 ${raw.toFixed(1)}초 · 해설 ${a.currentTime.toFixed(1)}초 · 차이 ${r.d.toFixed(2)} · ${r.sound ? '소리 켬' : '소리 끔(대기)'}` +
     ` · ${r.moving ? '영상 흐름' : '영상 멈춤'} · 맞춤 ${r.seeks}회 · ${r.mode}/${r.ctx} · 유튜브 ${pvPlayer.getPlayerState()}${r.err ? ' · 오류 ' + r.err : ''}`;
   if (raw >= st.end - st.start - 0.15) { pvPlayer.pauseVideo(); pvCm.stop(); pvPlaying = false; clearInterval(pvTimer); pvTimer = null; }
 }
