@@ -3,10 +3,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { TEAMS, TOTAL, MODEL_CREDIT } from './config.js?v=9';
-import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js?v=9';
-import { buildRelic } from './relics.js?v=9';
-import { usesModels, loadModel, loadSet, finishModel } from './models.js?v=9';
+import { TEAMS, TOTAL, MODEL_CREDIT } from './config.js?v=10';
+import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js?v=10';
+import { buildRelic } from './relics.js?v=10';
+import { usesModels, loadModel, loadSet, finishModel } from './models.js?v=10';
 
 const TIERS = [
   { key: 'legendary', label: 'LEGENDARY', p: 0.10 },
@@ -497,7 +497,7 @@ let yaw = REST_YAW, pitch = 0, vYaw = AUTO_SPIN_START, vPitch = 0;
 let dragVel = { yaw: 0, pitch: 0, t: 0 };
 const pointers = new Map();
 let pinch0 = null, tapStart = null, lastTap = 0;
-const ZOOM_MAX = 1.6, ZOOM_HOLD = 6000; // 확대한 뒤 6초 동안은 그대로 두었다가 천천히 원래 크기로
+const ZOOM_MAX = 1.6, ZOOM_HOLD = 3000; // 확대한 뒤 3초 동안은 그대로 두었다가 천천히 원래 크기로
 let zoomHoldUntil = 0;
 // 화면의 한 점(clientX·Y) 아래에 있는 피규어 높이. 그 높이 쪽으로 확대한다
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), hit = new THREE.Vector3();
@@ -576,7 +576,7 @@ function springBack(dt, now) {
   const pitchTarget = Math.sin(now / 1300) * 0.04;
   vPitch += (SPRING_K * (pitchTarget - pitch) - SPRING_C * vPitch) * dt;
   pitch = THREE.MathUtils.clamp(pitch + vPitch * dt, -PITCH_MAX, PITCH_MAX);
-  // 확대·축소는 손가락을 댄 동안과 마지막으로 조절한 뒤 6초 동안 유지하고, 그다음 천천히 원래 크기로
+  // 확대·축소는 손가락을 댄 동안과 마지막으로 조절한 뒤 3초 동안 유지하고, 그다음 천천히 원래 크기로
   if (pinch0) zoomHoldUntil = performance.now() + ZOOM_HOLD;
   if (performance.now() > zoomHoldUntil && Math.abs(zoom - 1) > 0.002) { zoom += (1 - zoom) * Math.min(1, dt * 1.2); placeCamera(); }
 }
