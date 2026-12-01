@@ -1,7 +1,7 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
-import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=17';
-import * as store from './store.js?v=17';
-import { createCommentary } from './commentary.js?v=17';
+import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=18';
+import * as store from './store.js?v=18';
+import { createCommentary } from './commentary.js?v=18';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
 const SESSION_KEY = 'hai_survey_session';
@@ -311,7 +311,7 @@ function clip(i) {
   app.innerHTML = `<section class="screen">
     <div class="kicker">ROUND ${i + 1} / 2</div>
     <h1>${i === 0 ? '첫 번째' : '두 번째'} 장면</h1>
-    <p class="muted">🔊 소리를 켜고 끝까지 봐 주세요. 영상이 끝나면 다음으로 넘어갈 수 있어요.<br>유튜브 광고가 먼저 나올 수 있어요. 광고가 끝나면 장면과 AI 해설이 함께 시작돼요.</p>
+    <p class="muted">🔊 소리를 켜고 끝까지 봐 주세요. 영상이 끝나면 다음으로 넘어갈 수 있어요.<span class="rotate-hint"><br>📱 휴대폰을 가로로 돌리면 영상을 더 크게 볼 수 있어요.</span><br>유튜브 광고가 먼저 나올 수 있어요. 광고가 끝나면 장면과 AI 해설이 함께 시작돼요.</p>
     <div class="bc-bar"><span class="live"><i></i>REPLAY</span>${showLabel ? `<span class="label">${LABELS[version]}</span>` : ''}</div>
     <div class="broadcast">
       <div id="yt"></div>
@@ -408,10 +408,16 @@ function clip(i) {
     else stat.plays++;
     persist(); // 중간에 닫혀도 재생 기록이 남게
     cm.start(from).catch(() => { em.textContent = '소리를 켜려면 한 번 더 눌러 주세요'; play.classList.remove('hidden'); });
+    fitLandscape();
     player.playVideo();
     clearTimeout(adTimer);
     adTimer = setTimeout(() => { if (!playing && !done) adWait(true); }, 1500);
   });
+  // 휴대폰 가로 화면: 방송 띠가 화면 맨 위에 오게 내려서 영상이 한 화면에 꽉 차게 보이게 한다
+  const landscape = matchMedia('(orientation: landscape) and (max-height: 500px)');
+  const fitLandscape = () => { if (landscape.matches) app.querySelector('.bc-bar')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  const onTurn = () => setTimeout(fitLandscape, 350);
+  landscape.addEventListener?.('change', onTurn);
   const onHide = () => {
     if (document.hidden && playing && !done) { player.pauseVideo(); stat.hides = (stat.hides || 0) + 1; persist(); play.classList.remove('hidden'); em.textContent = '탭해서 이어서 재생'; }
   };
@@ -422,6 +428,7 @@ function clip(i) {
   next.addEventListener('click', () => {
     clearInterval(timer); clearTimeout(bufTimer); clearTimeout(adTimer); cm.stop();
     document.removeEventListener('visibilitychange', onHide);
+    landscape.removeEventListener?.('change', onTurn);
     if (player && player.destroy) player.destroy();
     go(`rate${i}`);
   });

@@ -136,7 +136,9 @@ body:has(.broadcast) .next { max-width: max(528px, min(968px, calc((100vh - 340p
   background: linear-gradient(transparent, rgba(5,5,5,.92) 35%); }
 .next { display: block; width: 100%; max-width: 528px; margin: 0 auto; min-height: 54px; border: 0; border-radius: 14px;
   font: inherit; font-size: 17px; font-weight: 800; color: var(--accent-ink); background: var(--accent); cursor: pointer; transition: opacity .2s, background 1s; }
-.next:disabled { opacity: .3; cursor: default; }
+/* 비활성 버튼은 불투명하게: 반투명이면 뒤의 선택지 글자가 비쳐 겹쳐 보였다 */
+.next:disabled { cursor: default; background: #232327; color: rgba(255,255,255,.38); }
+@supports (background: color-mix(in srgb, red 50%, blue)) { .next:disabled { background: color-mix(in srgb, var(--accent) 22%, #17171a); } }
 .err { color: #ff8a8a; font-size: 14px; }
 
 /* 이전 버튼 (영상 보기 전 화면에만) */
@@ -146,3 +148,16 @@ body:has(.broadcast) .next { max-width: max(528px, min(968px, calc((100vh - 340p
   padding: 10px 14px; border-radius: 12px; background: rgba(20,20,24,.96); border: 1px solid var(--line); color: var(--text); font-size: 14px; line-height: 1.4;
   opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* 좁은 휴대폰(≤360px): 7점 척도 버튼 사이를 좁혀 버튼을 조금 넓게 */
+@media (max-width: 360px) { .scale { gap: 4px; } }
+/* 휴대폰 세로: 가로로 돌리면 영상이 커진다는 안내 (터치 기기 세로 화면에서만) */
+.rotate-hint { display: none; }
+@media (pointer: coarse) and (orientation: portrait) { .rotate-hint { display: inline; } }
+/* 휴대폰 가로: 영상이 화면 높이에 꽉 차게 하고, 아래 버튼은 영상을 가리지 않도록 고정을 푼다 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .top { position: static; }
+  .app:has(.broadcast) { max-width: max(420px, min(1000px, calc((100vh - 44px) * 16 / 9 + 32px))); padding-bottom: 16px; }
+  body:has(.broadcast) .next-wrap { position: static; background: none; padding: 4px 0 0; }
+  body:has(.broadcast) .next { max-width: none; }
+}
