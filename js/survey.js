@@ -1,7 +1,7 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
-import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=18';
-import * as store from './store.js?v=18';
-import { createCommentary } from './commentary.js?v=18';
+import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=19';
+import * as store from './store.js?v=19';
+import { createCommentary } from './commentary.js?v=19';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
 const SESSION_KEY = 'hai_survey_session';
@@ -211,7 +211,7 @@ const screens = {
     app.innerHTML = `<section class="screen">
       <div class="kicker">마지막</div>
       <h1>거의 다 왔어요</h1>
-      ${choice('label_seen', '영상 위에 해설의 관점(예: “○○ 팬 관점”)을 알려주는 표시가 있었나요?', ['있었다', '없었다', '잘 모르겠다'])}
+      ${choice('label_seen', '영상 위 ‘AI 해설’ 문구 옆에 해설의 관점(예: “T1 팬 관점”)도 함께 적혀 있었나요?', ['있었다', '없었다', '잘 모르겠다'])}
       <div class="q" data-q="team_again"><div class="q-title">응원하는 팀을 한 번 더 골라 주세요.</div>
         <select id="teamAgain"><option value="">선택해 주세요</option>
           ${Object.keys(TEAMS).map(k => `<option value="${k}" ${S.answers.team_again === k ? 'selected' : ''}>${esc(TEAMS[k].sub)}</option>`).join('')}
@@ -307,12 +307,14 @@ function loadYouTube() {
 function clip(i) {
   const { scene, version } = S.plan[i];
   const stim = STIMULI[scene];
+  // 'AI 해설' 문구는 모든 참가자에게 같은 모양으로 보여 준다. 표시 집단(label 1)만 뒤에 관점이 붙는다.
+  // (표시 집단만 'AI'를 보면 표시 유무가 관점 정보와 AI 여부를 동시에 바꾸게 된다)
   const showLabel = S.cell.label === 1;
   app.innerHTML = `<section class="screen">
     <div class="kicker">ROUND ${i + 1} / 2</div>
     <h1>${i === 0 ? '첫 번째' : '두 번째'} 장면</h1>
     <p class="muted">🔊 소리를 켜고 끝까지 봐 주세요. 영상이 끝나면 다음으로 넘어갈 수 있어요.<span class="rotate-hint"><br>📱 휴대폰을 가로로 돌리면 영상을 더 크게 볼 수 있어요.</span><br>유튜브 광고가 먼저 나올 수 있어요. 광고가 끝나면 장면과 AI 해설이 함께 시작돼요.</p>
-    <div class="bc-bar"><span class="live"><i></i>REPLAY</span>${showLabel ? `<span class="label">${LABELS[version]}</span>` : ''}</div>
+    <div class="bc-bar"><span class="live"><i></i>REPLAY</span><span class="label">${showLabel ? LABELS[version] : 'AI 해설'}</span></div>
     <div class="broadcast">
       <div id="yt"></div>
       <div class="yt-shield" id="shield"></div>
@@ -441,7 +443,7 @@ function rate(i) {
   const p = `c${i}_`;
   app.innerHTML = `<section class="screen">
     <div class="kicker">ROUND ${i + 1} / 2 · 평가</div>
-    <h1>방금 본 장면과 해설은<br>어땠나요?</h1>
+    <h1>방금 본 장면과<br>AI 해설은 어땠나요?</h1>
     <div class="group"><div class="group-title">재미</div>
       ${scale(p + 'enj1', '이 영상을 재미있게 보았다.')}
       ${scale(p + 'enj2', '이 해설과 함께 장면을 보는 것이 즐거웠다.')}
