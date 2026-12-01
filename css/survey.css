@@ -175,3 +175,10 @@ body:has(.broadcast) .next { max-width: max(528px, min(968px, calc((100vh - 340p
 .st-legend .t1 b { color: #ff5a73; } .st-legend .geng b { color: #e2c98f; } .st-legend .etc b { color: #b9bec7; }
 .share-btn { width: 100%; min-height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; }
 .share-url { width: 100%; margin-top: 8px; font-size: 15px; }
+
+/* 첫 화면 피규어 예시 (T1·젠지 레전더리 미드, 회전 영상) */
+.showcase { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 8px; }
+.showcase figure { margin: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+.showcase video { display: block; width: 100%; aspect-ratio: 400 / 448; object-fit: cover; }
+.showcase figcaption { padding: 7px 6px 8px; text-align: center; font-size: 13px; font-weight: 700; color: var(--text); background: #0d0d10; }
+.showcase-cap { font-size: 13px; margin: 0 0 4px; }

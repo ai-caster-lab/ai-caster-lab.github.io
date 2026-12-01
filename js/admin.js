@@ -1,6 +1,6 @@
 // 팀원용 관리자 페이지: 응답 현황, 시험 바로가기, 피규어 미리보기, 이 기기 기록 지우기
-import { SUPABASE, TEAMS, TOTAL, STIMULI } from './config.js?v=24';
-import { createCommentary } from './commentary.js?v=24';
+import { SUPABASE, TEAMS, TOTAL, STIMULI } from './config.js?v=25';
+import { createCommentary } from './commentary.js?v=25';
 
 const KEYS = ['hai_survey_session', 'hai_survey_done', 'hai_test_db'];
 const TEAM_NAME = { t1: 'T1', geng: '젠지' };
@@ -92,7 +92,7 @@ function pvLoad() {
   pvCm = createCommentary(st.audio[pv.view]);
   document.getElementById('pvInfo').textContent = `${st.source} · ${st.start}~${st.end}초 · 해설 파일 ${st.audio[pv.view]}`;
   document.getElementById('pvDebug').textContent = '해설 파일 불러오는 중…';
-  pvCm.ready.then(() => { document.getElementById('pvDebug').textContent = '준비됨 · ▶ 처음부터 재생을 눌러 주세요'; });
+  pvCm.ready.then(() => { document.getElementById('pvDebug').textContent = '준비됨 · 처음부터 재생을 눌러 주세요'; });
   const vars = { start: Math.floor(st.start), end: Math.ceil(st.end), controls: 0, disablekb: 1, rel: 0, playsinline: 1, mute: 1, cc_load_policy: 0, cc_lang_pref: 'zz', hl: 'ko', iv_load_policy: 3, origin: location.origin };
   if (pvPlayer) { pvPlayer.destroy(); pvPlayer = null; }
   loadYT().then(YT => {
@@ -114,7 +114,7 @@ function pvSync() {
   const a = pvCm.audio;
   // 휴대폰 확인용: 영상 시간 · 해설 시간 · 차이 · 소리 상태 · 위치 이동 횟수 (문제가 있으면 이 줄을 캡처해 주세요)
   document.getElementById('pvDebug').textContent =
-    `v24 · 누름 ${pvTaps} · 영상 ${raw.toFixed(1)}초 · 해설 ${a.currentTime.toFixed(1)}초 · 차이 ${r.d.toFixed(2)} · ${r.sound ? '소리 켬' : '소리 끔(대기)'}` +
+    `v25 · 누름 ${pvTaps} · 영상 ${raw.toFixed(1)}초 · 해설 ${a.currentTime.toFixed(1)}초 · 차이 ${r.d.toFixed(2)} · ${r.sound ? '소리 켬' : '소리 끔(대기)'}` +
     ` · ${r.moving ? '영상 흐름' : '영상 멈춤'} · 맞춤 ${r.seeks}회 · ${r.mode}/${r.ctx} · 유튜브 ${pvPlayer.getPlayerState()}${r.err ? ' · 오류 ' + r.err : ''}`;
   if (raw >= st.end - st.start - 0.15) { pvPlayer.pauseVideo(); pvCm.stop(); pvPlaying = false; clearInterval(pvTimer); pvTimer = null; }
 }

@@ -3,11 +3,11 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { TEAMS, TOTAL, MODEL_CREDIT } from './config.js?v=24';
-import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js?v=24';
-import { buildRelic } from './relics.js?v=24';
-import { usesModels, loadModel, loadSet, finishModel } from './models.js?v=24';
-import { getFigure } from './store.js?v=24';
+import { TEAMS, TOTAL, MODEL_CREDIT } from './config.js?v=25';
+import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js?v=25';
+import { buildRelic } from './relics.js?v=25';
+import { usesModels, loadModel, loadSet, finishModel } from './models.js?v=25';
+import { getFigure } from './store.js?v=25';
 
 const TIERS = [
   { key: 'legendary', label: 'LEGENDARY', p: 0.10 },
@@ -856,7 +856,7 @@ async function start() {
       document.getElementById('tapDots').classList.add('hidden');
       document.querySelector('#intro .odds').classList.add('hidden');
       const retry = btn.cloneNode(false); // 캡슐 두드리기 대신 다시 확인하기
-      retry.textContent = '↻ 다시 확인하기';
+      retry.textContent = '다시 확인하기';
       retry.addEventListener('click', () => location.reload());
       btn.replaceWith(retry);
       return;

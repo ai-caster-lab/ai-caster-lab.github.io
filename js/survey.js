@@ -1,7 +1,7 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
-import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS, CONTACT } from './config.js?v=24';
-import * as store from './store.js?v=24';
-import { createCommentary } from './commentary.js?v=24';
+import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS, CONTACT } from './config.js?v=25';
+import * as store from './store.js?v=25';
+import { createCommentary } from './commentary.js?v=25';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
 const SESSION_KEY = 'hai_survey_session';
@@ -142,7 +142,7 @@ function biasScale(name, title) {
   const aria = x => x === 0 ? '중립' : `${x < 0 ? '젠지' : 'T1'}에 유리 ${Math.abs(x)}`;
   return `<div class="q" data-q="${name}">
     <div class="q-title">${title}</div>
-    <div class="ends bi"><span class="geng">◀ 젠지에 유리</span><span class="t1">T1에 유리 ▶</span></div>
+    <div class="ends bi"><span class="geng">◀︎ 젠지에 유리</span><span class="t1">T1에 유리 ▶︎</span></div>
     <div class="scale bi">${[-3, -2, -1, 0, 1, 2, 3].map(x => `<button type="button" data-v="${x}" class="${side(x)} ${v === x ? 'on' : ''}" aria-label="${aria(x)}">${text(x)}</button>`).join('')}</div>
     <div class="ends bi-sub"><span>많이</span><span>어느 쪽도 아님</span><span>많이</span></div>
   </div>`;
@@ -181,6 +181,11 @@ const screens = {
       <div class="kicker">LCK 시청자 대상 연구</div>
       <h1>AI 해설로 보는<br>LoL 명장면</h1>
       <p>AI가 만든 해설과 함께 LoL 경기 장면 2개를 보고 느낌을 답해 주세요.</p>
+      <div class="showcase" aria-label="참여 보상 3D 피규어 예시">
+        <figure><video src="media/showcase/t1_mid.mp4" poster="media/showcase/t1_mid.jpg" autoplay muted loop playsinline preload="auto"></video><figcaption>T1 · 레전더리 미드</figcaption></figure>
+        <figure><video src="media/showcase/geng_mid.mp4" poster="media/showcase/geng_mid.jpg" autoplay muted loop playsinline preload="auto"></video><figcaption>젠지 · 레전더리 미드</figcaption></figure>
+      </div>
+      <p class="muted showcase-cap">끝까지 참여하면 받는 3D 피규어 예시예요. 등급과 포지션은 무작위로 정해져요.</p>
       <div class="card"><ul>
         <li>약 <b>8분</b> 걸려요. 영상에 소리가 있으니 <b>이어폰</b>을 권해요.</li>
         <li>이름·연락처는 받지 않아요. 응답은 연구 목적으로만 쓰여요.</li>
@@ -192,6 +197,8 @@ const screens = {
       <label class="check"><input type="checkbox" id="age"><span>만 19세 이상이에요</span></label>
       <label class="check"><input type="checkbox" id="agree"><span>위 내용을 읽었고, 연구 참여에 동의해요</span></label>
     </section>${nextButton('시작하기')}`;
+    // 휴대폰에서 자동 재생이 막히지 않게 소리 끔을 다시 확인하고 재생 (실패해도 첫 장면 이미지가 보임)
+    app.querySelectorAll('.showcase video').forEach(v => { v.muted = true; v.play().catch(() => {}); });
     const next = document.getElementById('next');
     const upd = () => { next.disabled = !(age.checked && agree.checked); };
     const age = document.getElementById('age'), agree = document.getElementById('agree');
@@ -302,7 +309,7 @@ const screens = {
       <p class="muted">연구에 대해 궁금한 점은 <a href="mailto:${CONTACT}" style="color:inherit">${CONTACT}</a>로 보내 주세요.</p>
       ${standingHtml()}
       ${choice('figure_team', '어느 팀 피규어를 받을까요? (응원 팀과 상관없이 골라도 돼요)', Object.keys(FIGURE_TEAM))}
-    </section>${nextButton('🎁 내 피규어 받으러 가기')}`;
+    </section>${nextButton('내 피규어 받으러 가기')}`;
     document.getElementById('withdraw').addEventListener('click', async e => {
       e.target.disabled = true;
       try { await store.withdraw(S.id); document.getElementById('wmsg').textContent = '응답을 연구에서 제외했어요.'; }
@@ -372,15 +379,15 @@ function clip(i) {
   app.innerHTML = `<section class="screen">
     <div class="kicker">ROUND ${i + 1} / 2</div>
     <h1>${i === 0 ? '첫 번째' : '두 번째'} 장면</h1>
-    <p class="muted">🔊 소리를 켜고 끝까지 봐 주세요. 영상이 끝나면 다음으로 넘어갈 수 있어요.<span class="rotate-hint"><br>📱 휴대폰을 가로로 돌리면 영상을 더 크게 볼 수 있어요.</span><br>유튜브 광고가 먼저 나올 수 있어요. 광고가 끝나면 장면과 AI 해설이 함께 시작돼요.</p>
+    <p class="muted">소리를 켜고 끝까지 봐 주세요. 영상이 끝나면 다음으로 넘어갈 수 있어요.<span class="rotate-hint"><br>휴대폰을 가로로 돌리면 영상을 더 크게 볼 수 있어요.</span><br>유튜브 광고가 먼저 나올 수 있어요. 광고가 끝나면 장면과 AI 해설이 함께 시작돼요.</p>
     <div class="bc-bar"><span class="live"><i></i>REPLAY</span><span class="label">${showLabel ? LABELS[version] : 'AI 해설'}</span></div>
     <div class="broadcast">
       <div id="yt"></div>
       <div class="yt-shield" id="shield"></div>
-      <button type="button" class="play" id="play"><div><span>▶</span><em>영상 불러오는 중…</em></div></button>
+      <button type="button" class="play" id="play"><div><span>▶︎</span><em>영상 불러오는 중…</em></div></button>
       <div class="vbar"><div id="vfill"></div></div>
     </div>
-    <p class="adnote hidden" id="adnote">⏳ 영상을 준비하고 있어요. 광고가 나오면 영상 오른쪽 아래 <b>'건너뛰기'</b>를 눌러도 돼요. 광고가 끝나면 장면과 AI 해설이 자동으로 시작돼요.</p>
+    <p class="adnote hidden" id="adnote">영상을 준비하고 있어요. 광고가 나오면 영상 오른쪽 아래 <b>'건너뛰기'</b>를 눌러도 돼요. 광고가 끝나면 장면과 AI 해설이 자동으로 시작돼요.</p>
     <p class="source">영상 출처: LCK 공식 유튜브 (${stim.source}) · 원래 중계 음성 대신 연구용 AI 해설(음성 생성: ElevenLabs)을 들려 드려요.<br>라이엇 게임즈의 지식재산 이용 정책에 따라 사용했으며, 라이엇 게임즈·LCK의 후원을 받지 않은 학술 연구입니다.</p>
   </section>${nextButton('평가하러 가기')}`;
   const play = document.getElementById('play');
@@ -416,7 +423,7 @@ function clip(i) {
     player.pauseVideo(); cm.stop();
     next.disabled = false;
     play.classList.remove('hidden');
-    play.querySelector('span').textContent = '↺';
+    play.querySelector('span').textContent = '↺︎';
     em.textContent = '다시 보기';
     persist();
   };
