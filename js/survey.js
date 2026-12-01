@@ -1,7 +1,7 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
-import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS, CONTACT } from './config.js?v=27';
-import * as store from './store.js?v=27';
-import { createCommentary } from './commentary.js?v=27';
+import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS, CONTACT } from './config.js?v=28';
+import * as store from './store.js?v=28';
+import { createCommentary } from './commentary.js?v=28';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
 const SESSION_KEY = 'hai_survey_session';
@@ -127,8 +127,8 @@ function openPreview() {
     m.innerHTML = `<div class="pv-panel">
       <div class="pv-head"><b>보상 피규어 미리보기</b><button type="button" class="pv-close" aria-label="닫기">닫기</button></div>
       <div class="pv-grid">
-        <figure><video src="media/showcase/t1_mid.mp4" poster="media/showcase/t1_mid.jpg" muted loop playsinline preload="none"></video><figcaption>T1 · 레전더리 미드</figcaption></figure>
-        <figure><video src="media/showcase/geng_mid.mp4" poster="media/showcase/geng_mid.jpg" muted loop playsinline preload="none"></video><figcaption>젠지 · 레전더리 미드</figcaption></figure>
+        <figure><video src="media/showcase/t1_mid.mp4?v=2" poster="media/showcase/t1_mid.jpg?v=2" muted loop playsinline preload="none"></video><figcaption>T1 · 레전더리 미드</figcaption></figure>
+        <figure><video src="media/showcase/geng_mid.mp4?v=2" poster="media/showcase/geng_mid.jpg?v=2" muted loop playsinline preload="none"></video><figcaption>젠지 · 레전더리 미드</figcaption></figure>
       </div>
       <p class="pv-note">끝까지 참여하면 번호가 새겨진 3D 피규어를 받아요. 팀은 직접 고르고, 등급(레전더리 10% · 레어 30% · 노멀 60%)과 포지션은 무작위로 정해져요.</p>
     </div>`;
