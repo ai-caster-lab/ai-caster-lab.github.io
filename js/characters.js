@@ -2,7 +2,7 @@
 // 각 선수의 2026 시즌 주력 챔피언 분위기를 빌린 오리지널 캐릭터이며, 실존 선수의 얼굴·이름은 쓰지 않는다.
 // 좌표 기준: 받침대 윗면 y = 0.18, 머리 중심 y ≈ 1.72
 import * as THREE from 'three';
-import { POSITIONS } from './config.js?v=16';
+import { POSITIONS } from './config.js?v=17';
 
 export { POSITIONS };
 export const POSITION_LABEL = { top: 'TOP', jungle: 'JUG', mid: 'MID', adc: 'ADC', support: 'SUP', set: 'TEAM SET' };

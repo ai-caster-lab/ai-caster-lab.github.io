@@ -84,7 +84,17 @@ p { margin: 0 0 12px; color: #d9dce1; }
   min-height: 48px; font-size: 16px; font-weight: 700; cursor: pointer; transition: background .15s, border-color .15s, transform .1s; }
 .scale button:active, .opt:active { transform: scale(.95); }
 .scale button.on, .opt.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.ends { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: #b9bec7; margin-top: 7px; }
+/* 해설 방향 척도: 왼쪽 = 젠지(골드), 오른쪽 = T1(레드), 가운데 = 중립. 고르면 그 쪽 팀 색으로 채운다 (응원 팀 테마색과 무관) */
+.ends.bi { margin: 0 0 8px; font-size: 14px; font-weight: 800; }
+.ends.bi .geng { color: #e2c98f; } .ends.bi .t1 { color: #ff5a73; }
+.ends.bi-sub { font-size: 12px; font-weight: 500; color: var(--muted); }
+.scale.bi button.geng { border-color: rgba(210,184,131,.55); background: rgba(210,184,131,.08); }
+.scale.bi button.t1 { border-color: rgba(226,1,43,.6); background: rgba(226,1,43,.09); }
+.scale.bi button.mid { font-size: 13px; }
+.scale.bi button.geng.on { background: #d2b883; color: #0a0a0a; border-color: #d2b883; }
+.scale.bi button.t1.on { background: #e2012b; color: #fff; border-color: #e2012b; }
+.scale.bi button.mid.on { background: #fff; color: #0a0a0a; border-color: #fff; }
 .opts { display: grid; gap: 8px; }
 .opt { text-align: left; padding: 12px 14px; font-weight: 600; }
 .group { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 14px 14px; margin: 14px 0; }

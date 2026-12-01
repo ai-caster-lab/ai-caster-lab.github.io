@@ -1,7 +1,7 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
-import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=16';
-import * as store from './store.js?v=16';
-import { createCommentary } from './commentary.js?v=16';
+import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=17';
+import * as store from './store.js?v=17';
+import { createCommentary } from './commentary.js?v=17';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
 const SESSION_KEY = 'hai_survey_session';
@@ -73,8 +73,23 @@ function scale(name, title, { left = '전혀 그렇지 않다', right = '매우 
   const v = S.answers[name];
   return `<div class="q" data-q="${name}">
     <div class="q-title">${title}</div>
-    <div class="scale">${values.map(x => `<button type="button" data-v="${x}" class="${v === x ? 'on' : ''}" aria-label="${x}">${x > 0 && values[0] < 0 ? '+' + x : x}</button>`).join('')}</div>
+    <div class="scale">${values.map(x => `<button type="button" data-v="${x}" class="${v === x ? 'on' : ''}" aria-label="${x}">${x}</button>`).join('')}</div>
     <div class="ends"><span>${left}</span><span>${right}</span></div>
+  </div>`;
+}
+// 해설 방향 (양쪽 척도): 저장 값은 -3(젠지 쪽 끝) ~ 0(중립) ~ +3(T1 쪽 끝) 그대로지만,
+// 화면에는 마이너스 부호를 쓰지 않는다 ('-'가 나쁜 쪽처럼 읽혀 한 팀이 손해 보는 느낌을 주지 않게).
+// 양쪽은 팀 색으로 구분하고, 가운데는 '중립'으로 적는다.
+function biasScale(name, title) {
+  const v = S.answers[name];
+  const side = x => x < 0 ? 'geng' : x > 0 ? 't1' : 'mid';
+  const text = x => x === 0 ? '중립' : Math.abs(x);
+  const aria = x => x === 0 ? '중립' : `${x < 0 ? '젠지' : 'T1'}에 유리 ${Math.abs(x)}`;
+  return `<div class="q" data-q="${name}">
+    <div class="q-title">${title}</div>
+    <div class="ends bi"><span class="geng">◀ 젠지에 유리</span><span class="t1">T1에 유리 ▶</span></div>
+    <div class="scale bi">${[-3, -2, -1, 0, 1, 2, 3].map(x => `<button type="button" data-v="${x}" class="${side(x)} ${v === x ? 'on' : ''}" aria-label="${aria(x)}">${text(x)}</button>`).join('')}</div>
+    <div class="ends bi-sub"><span>많이</span><span>어느 쪽도 아님</span><span>많이</span></div>
   </div>`;
 }
 function choice(name, title, options) {
@@ -432,7 +447,7 @@ function rate(i) {
       ${scale(p + 'tru3', '이 해설이 전한 정보를 신뢰할 수 있다.')}
     </div>
     <div class="group"><div class="group-title">해설의 방향</div>
-      ${scale(p + 'bias', '이 해설은 어느 팀에 더 유리하게 말했나요?', { values: [-3, -2, -1, 0, 1, 2, 3], left: '젠지에 유리', right: 'T1에 유리' })}
+      ${biasScale(p + 'bias', '이 해설은 어느 팀에 더 유리하게 말했나요?')}
     </div>
     ${choice(p + 'check', chk.q, chk.options)}
   </section>${nextButton(i === 0 ? '두 번째 장면으로' : '다음')}`;
