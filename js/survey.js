@@ -1,7 +1,7 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
-import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=20';
-import * as store from './store.js?v=20';
-import { createCommentary } from './commentary.js?v=20';
+import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=21';
+import * as store from './store.js?v=21';
+import { createCommentary } from './commentary.js?v=21';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
 const SESSION_KEY = 'hai_survey_session';
@@ -496,7 +496,14 @@ if (done && !retake) {
     <div class="kicker">이미 참여했어요</div>
     <h1>참여해 주셔서 감사해요!</h1>
     <p>설문은 1인 1회만 참여할 수 있어요. 받은 피규어는 언제든 다시 볼 수 있어요.</p>
+    ${S.answers?.consent ? `<p class="muted">응답을 연구에서 빼고 싶다면 <button type="button" class="linkish" id="withdraw">여기를 눌러 주세요</button>. 피규어는 그대로 볼 수 있어요.</p><p id="wmsg" class="muted"></p>` : ''}
   </section><div class="next-wrap"><a class="next" style="display:grid;place-items:center;text-decoration:none" href="${done}">내 피규어 보러 가기</a></div>`;
+  // 동의서의 '끝난 뒤에도 응답 삭제를 요청할 수 있어요'를 지키기 위해, 나중에 다시 들어와도 같은 기기라면 삭제 요청을 받는다
+  document.getElementById('withdraw')?.addEventListener('click', async e => {
+    e.target.disabled = true;
+    try { await store.withdraw(S.id); document.getElementById('wmsg').textContent = '응답을 연구에서 제외했어요.'; }
+    catch { document.getElementById('wmsg').textContent = '요청에 실패했어요. 잠시 뒤 다시 눌러 주세요.'; e.target.disabled = false; }
+  });
 } else {
   const resumed = S.step !== 'consent';
   render();
