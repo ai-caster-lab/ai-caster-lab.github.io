@@ -39,11 +39,13 @@ body { font-family: "Pretendard", "Apple SD Gothic Neo", system-ui, sans-serif; 
   100% { clip-path: inset(0 0 0 100%); }
 }
 
-.bar { position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center;
-  padding: max(12px, env(safe-area-inset-top)) 16px 10px; background: linear-gradient(var(--bg), rgba(5,5,5,.6) 70%, transparent); }
+/* 위 띠(제목 + 진행 막대)는 한 덩어리로 붙어 있고 바탕이 불투명하다. 따로 붙어 있을 때는 스크롤하면 글자가 진행 막대 뒤로 비쳤다 */
+.top { position: sticky; top: 0; z-index: 10; background: var(--bg); padding-bottom: 8px; box-shadow: 0 10px 14px -10px rgba(0,0,0,.9); }
+.bar { display: flex; justify-content: space-between; align-items: center;
+  padding: max(12px, env(safe-area-inset-top)) 16px 10px; }
 .bar-title { font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--muted); }
 .test { font-size: 11px; font-weight: 800; color: #111; background: #ffd36e; padding: 2px 8px; border-radius: 6px; }
-.progress { position: sticky; top: 44px; z-index: 10; height: 3px; margin: 0 16px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.progress { height: 3px; margin: 0 16px; background: var(--line); border-radius: 3px; overflow: hidden; }
 #progressFill { height: 100%; width: 0; background: var(--accent); transition: width .5s ease, background 1s ease; }
 
 .app { max-width: 560px; margin: 0 auto; padding: 18px 16px calc(110px + env(safe-area-inset-bottom)); }
@@ -92,6 +94,9 @@ textarea, select { width: 100%; font: inherit; color: var(--text); background: v
 select option { color: #111; }
 
 /* 영상: 중계 화면 */
+/* PC: 영상 화면만 넓게. 창 높이에 맞춰(위 띠·안내 글·버튼 자리를 뺀 높이 × 16/9) 한 화면에 다 들어오게, 최대 1000px */
+.app:has(.broadcast) { max-width: max(560px, min(1000px, calc((100vh - 340px) * 16 / 9 + 32px))); }
+body:has(.broadcast) .next { max-width: max(528px, min(968px, calc((100vh - 340px) * 16 / 9))); }
 .broadcast { position: relative; margin: 0 -16px 14px; background: #000; aspect-ratio: 16 / 9; overflow: hidden; }
 @media (min-width: 592px) { .broadcast { margin: 0 0 14px; border-radius: 0 0 14px 14px; } }
 .broadcast video, .broadcast iframe, #yt { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border: 0; background: #000; }
