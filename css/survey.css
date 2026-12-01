@@ -163,3 +163,14 @@ body:has(.broadcast) .next { max-width: max(528px, min(968px, calc((100vh - 340p
   body:has(.broadcast) .next-wrap { position: static; background: none; padding: 4px 0 0; }
   body:has(.broadcast) .next { max-width: none; }
 }
+
+/* 설문을 마친 뒤 팀별 참여 현황 (T1 레드 · 젠지 골드 · 기타 회색) */
+.standing .st-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.standing .st-head .muted { font-size: 12px; }
+.st-bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--line); }
+.st-bar i { display: block; height: 100%; width: 0; transition: width .8s ease; }
+.st-bar .t1 { background: #e2012b; } .st-bar .geng { background: #d2b883; } .st-bar .etc { background: #6b7079; }
+.st-legend { display: flex; gap: 14px; margin-top: 8px; font-size: 13px; color: var(--muted); }
+.st-legend .t1 b { color: #ff5a73; } .st-legend .geng b { color: #e2c98f; } .st-legend .etc b { color: #b9bec7; }
+.share-btn { width: 100%; min-height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; }
+.share-url { width: 100%; margin-top: 8px; font-size: 15px; }

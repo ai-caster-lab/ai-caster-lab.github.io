@@ -1,7 +1,7 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
-import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS, CONTACT } from './config.js?v=22';
-import * as store from './store.js?v=22';
-import { createCommentary } from './commentary.js?v=22';
+import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS, CONTACT } from './config.js?v=23';
+import * as store from './store.js?v=23';
+import { createCommentary } from './commentary.js?v=23';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
 const SESSION_KEY = 'hai_survey_session';
@@ -62,6 +62,59 @@ function toast(msg) {
   t.textContent = msg; t.classList.add('on');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 3200);
 }
+// ---------- 설문을 마친 뒤: 팀별 참여 현황 + 공유 ----------
+// 응답을 다 끝낸 뒤에만 보여 준다 (설문 전에 보여 주면 팀 경쟁심이 응답에 섞인다).
+const SITE_URL = 'https://ai-caster-lab.github.io';
+const SHARE_TEXT = 'T1·젠지 팬이라면 8분 설문하고 번호 새겨진 3D 디지털 피규어 받아 가세요 (만 19세 이상 · 익명)';
+let standingTimer = null;
+function standingHtml() {
+  return `<div class="card standing" id="standing">
+    <div class="st-head"><b>지금까지 참여 현황</b><span class="muted" id="stTotal">불러오는 중…</span></div>
+    <div class="st-bar" id="stBar"><i class="t1"></i><i class="geng"></i><i class="etc"></i></div>
+    <div class="st-legend" id="stLegend"></div>
+    <p class="muted" style="margin:10px 0 8px">우리 팀 비율을 올리고 싶다면 주변 T1·젠지 팬에게 공유해 주세요.</p>
+    <button type="button" class="share-btn" id="shareBtn">설문 링크 공유하기</button>
+    <input class="share-url hidden" id="shareUrl" readonly value="${SITE_URL}">
+  </div>`;
+}
+async function loadStanding() {
+  const el = document.getElementById('standing');
+  if (!el) { clearInterval(standingTimer); standingTimer = null; return; } // 화면을 떠났으면 멈춘다
+  try {
+    const st = await store.stats();
+    const t1 = st.byTeam?.t1 || 0, geng = st.byTeam?.geng || 0, etc = Math.max(0, (st.completed || 0) - t1 - geng);
+    const total = t1 + geng + etc;
+    const pct = n => total ? Math.round((n / total) * 100) : 0;
+    document.getElementById('stTotal').textContent = total ? `${total}명 참여 · 자동 갱신` : '아직 집계 전이에요';
+    const bar = document.getElementById('stBar').children;
+    [t1, geng, etc].forEach((n, i) => { bar[i].style.width = total ? `${(n / total) * 100}%` : '0%'; });
+    document.getElementById('stLegend').innerHTML =
+      `<span class="t1">T1 <b>${pct(t1)}%</b></span><span class="geng">젠지 <b>${pct(geng)}%</b></span><span class="etc">기타 <b>${pct(etc)}%</b></span>`;
+    el.dataset.total = total;
+  } catch (err) {
+    console.warn(err);
+    document.getElementById('stTotal').textContent = '현황을 불러오지 못했어요';
+  }
+}
+function wireStanding() {
+  clearInterval(standingTimer);
+  loadStanding();
+  standingTimer = setInterval(loadStanding, 15000); // 15초마다 새 숫자로
+  const btn = document.getElementById('shareBtn'), url = document.getElementById('shareUrl');
+  btn.addEventListener('click', async () => {
+    // 휴대폰 공유 창 → 안 되면 클립보드 복사 → 그것도 안 되면(카톡 안 브라우저 등) 주소 칸을 보여 주고 선택해 둔다
+    if (navigator.share) {
+      try { await navigator.share({ title: 'AI 해설로 보는 LoL 명장면', text: SHARE_TEXT, url: SITE_URL }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(`${SHARE_TEXT}\n${SITE_URL}`); toast('링크를 복사했어요. 카톡에 붙여 넣어 주세요'); return; }
+    catch { /* 아래로 */ }
+    url.classList.remove('hidden'); url.focus(); url.select();
+    toast('주소를 길게 눌러 복사해 주세요');
+  });
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && document.getElementById('standing')) loadStanding(); });
+
 function nextButton(label = '다음') {
   return `<div class="next-wrap"><button class="next" id="next" disabled>${label}</button></div>`;
 }
@@ -245,6 +298,7 @@ const screens = {
       <p class="muted">실험 의도를 알고 나서 응답을 연구에서 빼고 싶다면 <button type="button" class="linkish" id="withdraw">여기를 눌러 주세요</button>. 피규어는 그대로 받을 수 있어요.</p>
       <p id="wmsg" class="muted"></p>
       <p class="muted">연구에 대해 궁금한 점은 <a href="mailto:${CONTACT}" style="color:inherit">${CONTACT}</a>로 보내 주세요.</p>
+      ${standingHtml()}
       ${choice('figure_team', '어느 팀 피규어를 받을까요? (응원 팀과 상관없이 골라도 돼요)', Object.keys(FIGURE_TEAM))}
     </section>${nextButton('🎁 내 피규어 받으러 가기')}`;
     document.getElementById('withdraw').addEventListener('click', async e => {
@@ -252,6 +306,7 @@ const screens = {
       try { await store.withdraw(S.id); document.getElementById('wmsg').textContent = '응답을 연구에서 제외했어요.'; }
       catch { document.getElementById('wmsg').textContent = '요청에 실패했어요. 잠시 뒤 다시 눌러 주세요.'; e.target.disabled = false; }
     });
+    store.saveResponse(S, true).catch(() => {}).finally(wireStanding); // 내 응답이 집계에 들어간 뒤 현황을 띄운다
     const next = document.getElementById('next');
     // 피규어 팀 고르기: 응원 팀 답과 보상이 상관없게 해서, 피규어를 받으려고 응원 팀을 거짓으로 답할 이유를 없앤다
     if (!S.answers.figure_team && FOCUS_TEAMS.includes(S.team)) {
@@ -498,8 +553,10 @@ if (done && !retake) {
     <div class="kicker">이미 참여했어요</div>
     <h1>참여해 주셔서 감사해요!</h1>
     <p>설문은 1인 1회만 참여할 수 있어요. 받은 피규어는 언제든 다시 볼 수 있어요.</p>
+    ${standingHtml()}
     ${S.answers?.consent ? `<p class="muted">응답을 연구에서 빼고 싶다면 <button type="button" class="linkish" id="withdraw">여기를 눌러 주세요</button>. 피규어는 그대로 볼 수 있어요.</p><p id="wmsg" class="muted"></p>` : ''}
   </section><div class="next-wrap"><a class="next" style="display:grid;place-items:center;text-decoration:none" href="${done}">내 피규어 보러 가기</a></div>`;
+  wireStanding();
   // 동의서의 '끝난 뒤에도 응답 삭제를 요청할 수 있어요'를 지키기 위해, 나중에 다시 들어와도 같은 기기라면 삭제 요청을 받는다
   document.getElementById('withdraw')?.addEventListener('click', async e => {
     e.target.disabled = true;

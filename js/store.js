@@ -1,5 +1,5 @@
 // 응답 저장소. Supabase가 설정되어 있으면 서버 함수(schema.sql)를 부르고, 아니면 이 브라우저에만 저장하는 테스트 모드.
-import { SUPABASE } from './config.js?v=22';
+import { SUPABASE } from './config.js?v=23';
 
 export const testMode = !SUPABASE.url || !SUPABASE.anonKey;
 
@@ -83,4 +83,13 @@ export async function withdraw(id) {
   const db = localDb();
   if (db.responses[id]) db.responses[id].withdrawn = true;
   saveLocalDb(db);
+}
+
+// 참여 현황 (설문을 마친 사람에게 보여 줄 팀별 완료 수). 숫자만 돌려준다 (stats.sql의 survey_stats)
+export async function stats() {
+  if (!testMode) return rpc('survey_stats', {});
+  const rs = Object.values(localDb().responses).filter(r => r.completed && !r.withdrawn && !r.payload?.device?.pilot);
+  const byTeam = {};
+  rs.forEach(r => { byTeam[r.team] = (byTeam[r.team] || 0) + 1; });
+  return { completed: rs.length, byTeam };
 }
