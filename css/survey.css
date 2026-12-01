@@ -142,7 +142,9 @@ body:has(.broadcast) .next { max-width: max(528px, min(968px, calc((100vh - 340p
 .err { color: #ff8a8a; font-size: 14px; }
 
 /* 이전 버튼 (영상 보기 전 화면에만) */
-.back { display: inline-block; margin: 0 0 10px; padding: 6px 0; font: inherit; font-size: 14px; font-weight: 700; color: var(--muted); background: none; border: 0; cursor: pointer; }
+.back { display: inline-flex; align-items: center; gap: 4px; margin: 0 0 14px; padding: 7px 14px; font: inherit; font-size: 14px; font-weight: 700;
+  color: var(--text); background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.back:hover { border-color: rgba(255,255,255,.35); }
 /* 짧은 안내 (이어서 하기·뒤로 가기 막힘) */
 .toast { position: fixed; left: 50%; bottom: 96px; z-index: 30; transform: translate(-50%, 12px); max-width: calc(100% - 32px); width: max-content;
   padding: 10px 14px; border-radius: 12px; background: rgba(20,20,24,.96); border: 1px solid var(--line); color: var(--text); font-size: 14px; line-height: 1.4;
