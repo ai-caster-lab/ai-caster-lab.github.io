@@ -1,7 +1,7 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
-import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=14';
-import * as store from './store.js?v=14';
-import { createCommentary } from './commentary.js?v=14';
+import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=15';
+import * as store from './store.js?v=15';
+import { createCommentary } from './commentary.js?v=15';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
 const SESSION_KEY = 'hai_survey_session';
@@ -45,6 +45,23 @@ function progress() {
   const i = STEPS.indexOf(S.step);
   document.getElementById('progressFill').style.width = `${Math.max(4, ((i + 1) / STEPS.length) * 100)}%`;
 }
+// 이전으로: 영상을 보기 전(응원 팀·사전 문항)까지만 돌아갈 수 있다.
+// 영상을 본 뒤 앞 화면으로 돌아가 답을 고치면 장면 사이 비교가 흐려지므로 막는다.
+const BACK = { team: 'consent', profile: 'team' };
+function backLink() {
+  return BACK[S.step] ? `<button type="button" class="back" id="back">← 이전</button>` : '';
+}
+function wireBack() {
+  const b = document.getElementById('back');
+  if (b) b.addEventListener('click', () => go(BACK[S.step]));
+}
+let toastTimer = null;
+function toast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 3200);
+}
 function nextButton(label = '다음') {
   return `<div class="next-wrap"><button class="next" id="next" disabled>${label}</button></div>`;
 }
@@ -83,7 +100,8 @@ function wire(required, onNext) {
     }));
   });
   next.disabled = !ready();
-  next.addEventListener('click', onNext);
+  let sent = false; // 빠르게 두 번 눌러도 한 번만 넘어간다
+  next.addEventListener('click', () => { if (sent) return; sent = true; onNext(); });
 }
 
 // ---------- 화면별 ----------
@@ -97,6 +115,7 @@ const screens = {
         <li>약 <b>8분</b> 걸려요. 영상에 소리가 있으니 <b>이어폰</b>을 권해요.</li>
         <li>이름·연락처는 받지 않아요. 응답은 연구 목적으로만 쓰여요.</li>
         <li>언제든 그만둘 수 있고, 끝난 뒤에도 응답 삭제를 요청할 수 있어요.</li>
+        <li>답은 자동으로 저장돼요. 중간에 나가도 <b>같은 휴대폰·같은 앱</b>에서 이 링크를 다시 열면 하던 곳부터 이어서 할 수 있어요.</li>
         <li>끝까지 마치면 <b>넘버링된 나만의 3D 피규어</b>를 받아요 (1인 1개). 피규어 팀은 응원 팀과 상관없이 마지막에 직접 골라요.</li>
       </ul></div>
       <label class="check"><input type="checkbox" id="age"><span>만 19세 이상이에요</span></label>
@@ -112,7 +131,7 @@ const screens = {
   team() {
     const keys = Object.keys(TEAMS);
     app.innerHTML = `<section class="screen">
-      <div class="kicker">Q1</div>
+      ${backLink()}<div class="kicker">Q1</div>
       <h1>가장 응원하는<br>LCK 팀은 어디인가요?</h1>
       <div class="teams">${keys.map(k => `<button type="button" class="team ${k === 'none' ? 'wide' : ''} ${S.answers.team === k ? 'on' : ''}" data-team="${k}">
         <b>${esc(TEAMS[k].name)}</b><span>${esc(TEAMS[k].sub)}</span></button>`).join('')}</div>
@@ -136,6 +155,7 @@ const screens = {
     }));
     next.addEventListener('click', async () => {
       next.disabled = true;
+      if (S.team && S.team !== S.answers.team) { ['fan_check', 'id1', 'id2', 'id3'].forEach(k => delete S.answers[k]); delete S.fanOptions; }
       S.team = S.answers.team;
       // 분석 대상이 아닌 팀이면 내 팀 해설을 무작위로 보여준다 (분석에서는 제외)
       S.mine = FOCUS_TEAMS.includes(S.team) ? S.team : (Math.random() < 0.5 ? 't1' : 'geng');
@@ -154,7 +174,7 @@ const screens = {
     const teamName = TEAMS[S.team].sub;
     const noTeam = S.team === 'none';
     app.innerHTML = `<section class="screen">
-      <div class="kicker">Q2</div>
+      ${backLink()}<div class="kicker">Q2</div>
       <h1>${noTeam ? '조금만 더 알려 주세요' : `${esc(teamName)} 팬이시군요!`}</h1>
       ${choice('fan_check', fc.q, S.fanOptions)}
       ${noTeam ? '' : `<div class="group"><div class="group-title">${esc(teamName)}에 대한 마음</div>
@@ -371,16 +391,22 @@ function clip(i) {
     let from = audio.currentTime;
     if (done) { done = false; stat.replays = (stat.replays || 0) + 1; player.seekTo(stim.start, true); from = 0; }
     else stat.plays++;
+    persist(); // 중간에 닫혀도 재생 기록이 남게
     cm.start(from).catch(() => { em.textContent = '소리를 켜려면 한 번 더 눌러 주세요'; play.classList.remove('hidden'); });
     player.playVideo();
     clearTimeout(adTimer);
     adTimer = setTimeout(() => { if (!playing && !done) adWait(true); }, 1500);
   });
+  const onHide = () => {
+    if (document.hidden && playing && !done) { player.pauseVideo(); stat.hides = (stat.hides || 0) + 1; persist(); play.classList.remove('hidden'); em.textContent = '탭해서 이어서 재생'; }
+  };
+  document.addEventListener('visibilitychange', onHide);
   document.getElementById('shield').addEventListener('click', () => { // 영상을 누르면 일시정지
     if (playing && !done) { player.pauseVideo(); stat.pauses++; play.classList.remove('hidden'); em.textContent = '탭해서 이어서 재생'; }
   });
   next.addEventListener('click', () => {
     clearInterval(timer); clearTimeout(bufTimer); clearTimeout(adTimer); cm.stop();
+    document.removeEventListener('visibilitychange', onHide);
     if (player && player.destroy) player.destroy();
     go(`rate${i}`);
   });
@@ -422,6 +448,7 @@ function render() {
   enteredAt = performance.now();
   window.scrollTo({ top: 0, behavior: 'instant' });
   (screens[S.step] || screens.consent)();
+  wireBack();
 }
 
 const done = localStorage.getItem(DONE_KEY);
@@ -447,5 +474,16 @@ if (done && !retake) {
     <p>설문은 1인 1회만 참여할 수 있어요. 받은 피규어는 언제든 다시 볼 수 있어요.</p>
   </section><div class="next-wrap"><a class="next" style="display:grid;place-items:center;text-decoration:none" href="${done}">내 피규어 보러 가기</a></div>`;
 } else {
+  const resumed = S.step !== 'consent';
   render();
+  if (resumed) toast('지난번에 하던 곳부터 이어서 해요');
+  // 휴대폰·브라우저의 '뒤로' 버튼: 사이트를 빠져나가지 않게 한 칸을 깔아 두고,
+  // 돌아갈 수 있는 화면이면 이전 화면으로, 아니면 그대로 머물며 안내한다
+  history.pushState({ survey: 1 }, '');
+  addEventListener('popstate', () => {
+    if (S.step === 'consent') { history.back(); return; } // 첫 화면에서는 원래대로 나간다
+    if (BACK[S.step]) go(BACK[S.step]);
+    else toast('이 화면에서는 이전으로 돌아갈 수 없어요. 답은 자동 저장돼요');
+    history.pushState({ survey: 1 }, '');
+  });
 }
