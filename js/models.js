@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { MODELS, POSITIONS } from './config.js?v=23';
+import { MODELS, POSITIONS } from './config.js?v=24';
 
 const BASE_TOP = 0.18; // 받침대 윗면 높이
 const loader = new GLTFLoader();

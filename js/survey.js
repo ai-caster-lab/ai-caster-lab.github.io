@@ -1,7 +1,7 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
-import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS, CONTACT } from './config.js?v=23';
-import * as store from './store.js?v=23';
-import { createCommentary } from './commentary.js?v=23';
+import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS, CONTACT } from './config.js?v=24';
+import * as store from './store.js?v=24';
+import { createCommentary } from './commentary.js?v=24';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
 const SESSION_KEY = 'hai_survey_session';
@@ -9,6 +9,8 @@ const DONE_KEY = 'hai_survey_done';
 const FIGURE_TEAM = { 'T1 (레드)': 't1', '젠지 (골드)': 'geng' }; // 마지막에 고르는 피규어 팀
 
 const app = document.getElementById('app');
+// 새로고침·이어하기 때 브라우저가 예전 스크롤 위치를 되살리면 화면 윗부분(ROUND 표시 등)이 위 띠 뒤로 숨는다 → 항상 맨 위에서 시작
+try { history.scrollRestoration = 'manual'; } catch { /* 옛 브라우저 */ }
 if (store.testMode) document.getElementById('testBadge').classList.remove('hidden');
 
 // ---------- 세션 (새로고침·앱 전환 후에도 이어서 하도록 저장) ----------

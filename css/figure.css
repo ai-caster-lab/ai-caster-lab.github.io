@@ -37,7 +37,7 @@ button.ghost { padding: 6px 10px; font-size: 13px; }
 .hint { font-size: 12px; color: var(--muted); margin: 0 0 4px; }
 
 .tier { font-weight: 900; letter-spacing: .12em; font-size: 14px; padding: 4px 10px; border-radius: 8px; background: #2a2f3a; }
-.tier.rare { background: linear-gradient(135deg, #3aa0ff, #7b5cff); }
+.tier.rare { background: linear-gradient(135deg, #1f6fd6, #5b3fd9); } /* 흰 글씨 대비 4.5 이상 */
 .tier.legendary { background: linear-gradient(135deg, #ff5c7a, #ffd36e, #7cf2ff); color: #111; animation: shine 2.5s linear infinite; background-size: 200% 200%; }
 @keyframes shine { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
 
@@ -61,7 +61,7 @@ button.primary:disabled { opacity: .5; }
 .serial-note { font-size: 12px; color: var(--muted); flex: 1; }
 .fig-title { font-size: 17px; font-weight: 800; margin: 2px 0 4px; }
 .tier.normal { background: #3a3f4a; }
-.fan-note { font-size: 10px; line-height: 1.4; color: rgba(255,255,255,.38); margin: 2px 0 0; text-align: center; }
+.fan-note { font-size: 11.5px; line-height: 1.45; color: rgba(255,255,255,.62); margin: 2px 0 0; text-align: center; }
 
 /* 인증되지 않은 미리보기(SAMPLE): 저장 버튼 대신 설문 참여 안내 */
 .join { display: block; margin: 10px 0 4px; padding: 13px; border-radius: 12px; text-align: center; font-weight: 800; font-size: 15px;
