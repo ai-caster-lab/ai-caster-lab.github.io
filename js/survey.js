@@ -1,7 +1,7 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
-import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS } from './config.js?v=21';
-import * as store from './store.js?v=21';
-import { createCommentary } from './commentary.js?v=21';
+import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS, CONTACT } from './config.js?v=22';
+import * as store from './store.js?v=22';
+import { createCommentary } from './commentary.js?v=22';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
 const SESSION_KEY = 'hai_survey_session';
@@ -132,6 +132,7 @@ const screens = {
         <li>언제든 그만둘 수 있고, 끝난 뒤에도 응답 삭제를 요청할 수 있어요.</li>
         <li>답은 자동으로 저장돼요. 중간에 나가도 <b>같은 휴대폰·같은 앱</b>에서 이 링크를 다시 열면 하던 곳부터 이어서 할 수 있어요.</li>
         <li>끝까지 마치면 <b>넘버링된 나만의 3D 피규어</b>를 받아요 (1인 1개). 피규어 팀은 응원 팀과 상관없이 마지막에 직접 골라요.</li>
+        <li>궁금한 점이나 응답 삭제 요청은 연구팀 메일로 보내 주세요: <a href="mailto:${CONTACT}" style="color:inherit">${CONTACT}</a> (삭제 요청 때는 받은 피규어 번호를 함께 적어 주세요)</li>
       </ul></div>
       <label class="check"><input type="checkbox" id="age"><span>만 19세 이상이에요</span></label>
       <label class="check"><input type="checkbox" id="agree"><span>위 내용을 읽었고, 연구 참여에 동의해요</span></label>
@@ -243,6 +244,7 @@ const screens = {
       </div>
       <p class="muted">실험 의도를 알고 나서 응답을 연구에서 빼고 싶다면 <button type="button" class="linkish" id="withdraw">여기를 눌러 주세요</button>. 피규어는 그대로 받을 수 있어요.</p>
       <p id="wmsg" class="muted"></p>
+      <p class="muted">연구에 대해 궁금한 점은 <a href="mailto:${CONTACT}" style="color:inherit">${CONTACT}</a>로 보내 주세요.</p>
       ${choice('figure_team', '어느 팀 피규어를 받을까요? (응원 팀과 상관없이 골라도 돼요)', Object.keys(FIGURE_TEAM))}
     </section>${nextButton('🎁 내 피규어 받으러 가기')}`;
     document.getElementById('withdraw').addEventListener('click', async e => {
