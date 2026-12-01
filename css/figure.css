@@ -66,3 +66,7 @@ button.primary:disabled { opacity: .5; }
 /* 인증되지 않은 미리보기(SAMPLE): 저장 버튼 대신 설문 참여 안내 */
 .join { display: block; margin: 10px 0 4px; padding: 13px; border-radius: 12px; text-align: center; font-weight: 800; font-size: 15px;
   color: #111; background: linear-gradient(135deg, #ff5c7a, #e8c45a); text-decoration: none; }
+
+/* 저장 버튼: 선 아이콘을 글자 위에 (좁은 휴대폰에서도 네 버튼 높이가 같게) */
+.save button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
+.ic { width: 18px; height: 18px; flex: none; }

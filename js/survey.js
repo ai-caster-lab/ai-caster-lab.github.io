@@ -1,7 +1,7 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
-import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS, CONTACT } from './config.js?v=26';
-import * as store from './store.js?v=26';
-import { createCommentary } from './commentary.js?v=26';
+import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS, CONTACT } from './config.js?v=27';
+import * as store from './store.js?v=27';
+import { createCommentary } from './commentary.js?v=27';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
 const SESSION_KEY = 'hai_survey_session';
@@ -334,7 +334,7 @@ const screens = {
       <p class="muted">연구에 대해 궁금한 점은 <a href="mailto:${CONTACT}" style="color:inherit">${CONTACT}</a>로 보내 주세요.</p>
       ${standingHtml()}
       ${choice('figure_team', '어느 팀 피규어를 받을까요? (응원 팀과 상관없이 골라도 돼요)', Object.keys(FIGURE_TEAM))}
-    </section>${nextButton('내 피규어 받으러 가기')}`;
+    </section>${nextButton('<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="1.5"/><path d="M3 12h18M12 8v13"/><path d="M12 8c-2.5 0-4.5-1-4.5-2.8S9.5 3 12 8zM12 8c2.5 0 4.5-1 4.5-2.8S14.5 3 12 8z"/></svg>내 피규어 받으러 가기')}`;
     document.getElementById('withdraw').addEventListener('click', async e => {
       e.target.disabled = true;
       try { await store.withdraw(S.id); document.getElementById('wmsg').textContent = '응답을 연구에서 제외했어요.'; }

@@ -3,11 +3,11 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { TEAMS, TOTAL, MODEL_CREDIT } from './config.js?v=26';
-import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js?v=26';
-import { buildRelic } from './relics.js?v=26';
-import { usesModels, loadModel, loadSet, finishModel } from './models.js?v=26';
-import { getFigure } from './store.js?v=26';
+import { TEAMS, TOTAL, MODEL_CREDIT } from './config.js?v=27';
+import { buildCharacter, buildSet, ROSTER, POSITIONS, POSITION_LABEL } from './characters.js?v=27';
+import { buildRelic } from './relics.js?v=27';
+import { usesModels, loadModel, loadSet, finishModel } from './models.js?v=27';
+import { getFigure } from './store.js?v=27';
 
 const TIERS = [
   { key: 'legendary', label: 'LEGENDARY', p: 0.10 },

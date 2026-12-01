@@ -191,3 +191,6 @@ body:has(.broadcast) .next { max-width: max(528px, min(968px, calc((100vh - 340p
 .pv-grid figcaption { padding: 7px 6px 8px; text-align: center; font-size: 13px; font-weight: 700; color: var(--text); background: #0d0d10; }
 .pv-note { font-size: 13px; color: #c3c8cf; margin: 12px 2px 2px; line-height: 1.55; }
 body.no-scroll { overflow: hidden; }
+
+/* 버튼 선 아이콘 */
+.ic { width: 19px; height: 19px; vertical-align: -4px; margin-right: 6px; }
