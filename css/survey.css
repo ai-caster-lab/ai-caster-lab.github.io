@@ -176,9 +176,18 @@ body:has(.broadcast) .next { max-width: max(528px, min(968px, calc((100vh - 340p
 .share-btn { width: 100%; min-height: 46px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; }
 .share-url { width: 100%; margin-top: 8px; font-size: 15px; }
 
-/* 첫 화면 피규어 예시 (T1·젠지 레전더리 미드, 회전 영상) */
-.showcase { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 8px; }
-.showcase figure { margin: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #000; }
-.showcase video { display: block; width: 100%; aspect-ratio: 400 / 448; object-fit: cover; }
-.showcase figcaption { padding: 7px 6px 8px; text-align: center; font-size: 13px; font-weight: 700; color: var(--text); background: #0d0d10; }
-.showcase-cap { font-size: 13px; margin: 0 0 4px; }
+/* 보상 피규어 미리보기: 버튼 → 뒤를 흐리게 하고 회전 영상 두 개 */
+.preview-btn { width: 100%; min-height: 46px; margin: 0 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2);
+  color: var(--text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.preview { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; padding: 16px;
+  background: rgba(5,5,5,.62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.preview.on { display: grid; animation: enter .25s ease both; }
+.pv-panel { width: 100%; max-width: 620px; max-height: calc(100dvh - 32px); overflow: auto; background: #0e0e11; border: 1px solid var(--line); border-radius: 18px; padding: 14px; }
+.pv-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 16px; }
+.pv-close { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.pv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pv-grid figure { margin: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #000; }
+.pv-grid video { display: block; width: 100%; aspect-ratio: 400 / 448; object-fit: cover; }
+.pv-grid figcaption { padding: 7px 6px 8px; text-align: center; font-size: 13px; font-weight: 700; color: var(--text); background: #0d0d10; }
+.pv-note { font-size: 13px; color: #c3c8cf; margin: 12px 2px 2px; line-height: 1.55; }
+body.no-scroll { overflow: hidden; }

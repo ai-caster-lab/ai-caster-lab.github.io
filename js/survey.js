@@ -1,7 +1,7 @@
 // 설문 흐름: 동의 → 응원 팀 → 사전 문항 → 영상 1 → 평가 1 → 영상 2 → 평가 2 → 사후 문항 → 사후 설명 → 피규어
-import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS, CONTACT } from './config.js?v=25';
-import * as store from './store.js?v=25';
-import { createCommentary } from './commentary.js?v=25';
+import { TEAMS, FOCUS_TEAMS, STIMULI, SCENE_CHECK, LABELS, ORDERS, FAN_CHECK, POSITIONS, CONTACT } from './config.js?v=26';
+import * as store from './store.js?v=26';
+import { createCommentary } from './commentary.js?v=26';
 
 const STEPS = ['consent', 'team', 'profile', 'clip0', 'rate0', 'clip1', 'rate1', 'post', 'debrief'];
 const SESSION_KEY = 'hai_survey_session';
@@ -117,6 +117,36 @@ function wireStanding() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && document.getElementById('standing')) loadStanding(); });
 
+// ---------- 보상 피규어 미리보기 (첫 화면 버튼 → 뒤를 흐리게 하고 회전 영상을 띄움) ----------
+// 영상은 실제 피규어 페이지의 자동 회전 속도(한 바퀴 약 14초)로 미리 녹화했다. 누를 때만 내려받는다.
+function openPreview() {
+  let m = document.getElementById('preview');
+  if (!m) {
+    m = document.createElement('div');
+    m.id = 'preview'; m.className = 'preview'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-label', '보상 피규어 미리보기');
+    m.innerHTML = `<div class="pv-panel">
+      <div class="pv-head"><b>보상 피규어 미리보기</b><button type="button" class="pv-close" aria-label="닫기">닫기</button></div>
+      <div class="pv-grid">
+        <figure><video src="media/showcase/t1_mid.mp4" poster="media/showcase/t1_mid.jpg" muted loop playsinline preload="none"></video><figcaption>T1 · 레전더리 미드</figcaption></figure>
+        <figure><video src="media/showcase/geng_mid.mp4" poster="media/showcase/geng_mid.jpg" muted loop playsinline preload="none"></video><figcaption>젠지 · 레전더리 미드</figcaption></figure>
+      </div>
+      <p class="pv-note">끝까지 참여하면 번호가 새겨진 3D 피규어를 받아요. 팀은 직접 고르고, 등급(레전더리 10% · 레어 30% · 노멀 60%)과 포지션은 무작위로 정해져요.</p>
+    </div>`;
+    document.body.appendChild(m);
+    m.addEventListener('click', e => { if (e.target === m || e.target.closest('.pv-close')) closePreview(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closePreview(); });
+  }
+  m.classList.add('on'); document.body.classList.add('no-scroll');
+  m.querySelectorAll('video').forEach(v => { v.muted = true; v.play().catch(() => {}); });
+  m.querySelector('.pv-close').focus();
+}
+function closePreview() {
+  const m = document.getElementById('preview'); if (!m || !m.classList.contains('on')) return;
+  m.classList.remove('on'); document.body.classList.remove('no-scroll');
+  m.querySelectorAll('video').forEach(v => v.pause());
+  document.getElementById('previewBtn')?.focus();
+}
+
 function nextButton(label = '다음') {
   return `<div class="next-wrap"><button class="next" id="next" disabled>${label}</button></div>`;
 }
@@ -181,11 +211,6 @@ const screens = {
       <div class="kicker">LCK 시청자 대상 연구</div>
       <h1>AI 해설로 보는<br>LoL 명장면</h1>
       <p>AI가 만든 해설과 함께 LoL 경기 장면 2개를 보고 느낌을 답해 주세요.</p>
-      <div class="showcase" aria-label="참여 보상 3D 피규어 예시">
-        <figure><video src="media/showcase/t1_mid.mp4" poster="media/showcase/t1_mid.jpg" autoplay muted loop playsinline preload="auto"></video><figcaption>T1 · 레전더리 미드</figcaption></figure>
-        <figure><video src="media/showcase/geng_mid.mp4" poster="media/showcase/geng_mid.jpg" autoplay muted loop playsinline preload="auto"></video><figcaption>젠지 · 레전더리 미드</figcaption></figure>
-      </div>
-      <p class="muted showcase-cap">끝까지 참여하면 받는 3D 피규어 예시예요. 등급과 포지션은 무작위로 정해져요.</p>
       <div class="card"><ul>
         <li>약 <b>8분</b> 걸려요. 영상에 소리가 있으니 <b>이어폰</b>을 권해요.</li>
         <li>이름·연락처는 받지 않아요. 응답은 연구 목적으로만 쓰여요.</li>
@@ -194,11 +219,11 @@ const screens = {
         <li>끝까지 마치면 <b>넘버링된 나만의 3D 피규어</b>를 받아요 (1인 1개). 피규어 팀은 응원 팀과 상관없이 마지막에 직접 골라요.</li>
         <li>궁금한 점이나 응답 삭제 요청은 연구팀 메일로 보내 주세요: <a href="mailto:${CONTACT}" style="color:inherit">${CONTACT}</a> (삭제 요청 때는 받은 피규어 번호를 함께 적어 주세요)</li>
       </ul></div>
+      <button type="button" class="preview-btn" id="previewBtn">보상 피규어 미리보기</button>
       <label class="check"><input type="checkbox" id="age"><span>만 19세 이상이에요</span></label>
       <label class="check"><input type="checkbox" id="agree"><span>위 내용을 읽었고, 연구 참여에 동의해요</span></label>
     </section>${nextButton('시작하기')}`;
-    // 휴대폰에서 자동 재생이 막히지 않게 소리 끔을 다시 확인하고 재생 (실패해도 첫 장면 이미지가 보임)
-    app.querySelectorAll('.showcase video').forEach(v => { v.muted = true; v.play().catch(() => {}); });
+    document.getElementById('previewBtn').addEventListener('click', openPreview);
     const next = document.getElementById('next');
     const upd = () => { next.disabled = !(age.checked && agree.checked); };
     const age = document.getElementById('age'), agree = document.getElementById('agree');
