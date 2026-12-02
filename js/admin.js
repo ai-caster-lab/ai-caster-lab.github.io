@@ -1,9 +1,24 @@
 // 팀원용 관리자 페이지: 응답 현황, 시험 바로가기, 피규어 미리보기, 이 기기 기록 지우기
-import { SUPABASE, TEAMS, TOTAL, STIMULI } from './config.js?v=28';
+import { SUPABASE, TEAMS, TOTAL, STIMULI, ORDERS } from './config.js?v=28';
 import { createCommentary } from './commentary.js?v=28';
 
 const KEYS = ['hai_survey_session', 'hai_survey_done', 'hai_test_db'];
 const TEAM_NAME = { t1: 'T1', geng: '젠지' };
+const VER_NAME = { neutral: '일반 해설', mine: '내 팀 해설' };
+// 순서 ①~④를 '장면 · 해설'로 풀어 쓴 표 (ORDERS에서 바로 만든다)
+function cellTable(cell) {
+  const step = ([scene, v]) => `<span class="sc">${scene}</span> ${VER_NAME[v]}`;
+  const rows = [1, 2, 3, 4].map(o => `<tr>
+      <th scope="row"><div class="lab"><span class="no">${o}</span><span class="seq">1번째 ${step(ORDERS[o][0])}<br>2번째 ${step(ORDERS[o][1])}</span></div></th>
+      <td>${cell(0, o)}</td><td>${cell(1, o)}</td><td class="sum">${cell(0, o) + cell(1, o)}</td></tr>`).join('');
+  const col = l => [1, 2, 3, 4].reduce((a, o) => a + cell(l, o), 0);
+  return `<table class="cells">
+    <thead><tr><th scope="col">순서 (본 영상 · 해설)</th><th scope="col">표시<br>없음</th><th scope="col">표시<br>있음</th><th scope="col">합계</th></tr></thead>
+    <tbody>${rows}</tbody>
+    <tfoot><tr><th scope="row">합계</th><td>${col(0)}</td><td>${col(1)}</td><td class="sum">${col(0) + col(1)}</td></tr></tfoot>
+  </table>
+  <p class="muted legend">장면 <span class="sc">A</span> 오너의 바론 스틸 (T1 유리) · 장면 <span class="sc">B</span> 젠지의 역공 한타 (젠지 유리)<br>내 팀 해설 = 참가자가 고른 응원 팀 관점 · 칸당 목표 5명</p>`;
+}
 
 // ---------- 1. 응답 현황 ----------
 async function loadStats() {
@@ -26,8 +41,8 @@ async function loadStats() {
       <div class="stat"><span>시작했지만 미완료</span><b>${s.started - s.completed - s.withdrawn}</b></div>
       <div class="stat"><span>응답 삭제 요청</span><b>${s.withdrawn}</b></div>
       <div class="stat"><span>시험용(pilot) 응답 · 발급된 피규어</span><b>${s.pilot} · ${s.figures}</b></div>
-      <p class="muted" style="margin:12px 0 6px">칸별 완료 (T1·젠지 팬만) — 위: 표시 없음, 아래: 표시 있음 / 순서 ①~④</p>
-      <div class="cells">${[0, 1].map(l => [1, 2, 3, 4].map(o => `<div>${l ? '표시' : '없음'} ${'①②③④'[o - 1]}<br><b>${cell(l, o)}</b></div>`).join('')).join('')}</div>
+      <p class="muted" style="margin:12px 0 6px">칸별 완료 (T1·젠지 팬만) — 관점 표시 2 × 순서 4</p>
+      ${cellTable(cell)}
       <p class="muted" style="margin:10px 0 0">${new Date().toLocaleString('ko-KR')} 기준 · <a href="#" id="reload" style="color:inherit">새로고침</a></p>`;
     document.getElementById('reload').addEventListener('click', e => { e.preventDefault(); loadStats(); });
   } catch (err) {
@@ -114,7 +129,7 @@ function pvSync() {
   const a = pvCm.audio;
   // 휴대폰 확인용: 영상 시간 · 해설 시간 · 차이 · 소리 상태 · 위치 이동 횟수 (문제가 있으면 이 줄을 캡처해 주세요)
   document.getElementById('pvDebug').textContent =
-    `v28 · 누름 ${pvTaps} · 영상 ${raw.toFixed(1)}초 · 해설 ${a.currentTime.toFixed(1)}초 · 차이 ${r.d.toFixed(2)} · ${r.sound ? '소리 켬' : '소리 끔(대기)'}` +
+    `v29 · 누름 ${pvTaps} · 영상 ${raw.toFixed(1)}초 · 해설 ${a.currentTime.toFixed(1)}초 · 차이 ${r.d.toFixed(2)} · ${r.sound ? '소리 켬' : '소리 끔(대기)'}` +
     ` · ${r.moving ? '영상 흐름' : '영상 멈춤'} · 맞춤 ${r.seeks}회 · ${r.mode}/${r.ctx} · 유튜브 ${pvPlayer.getPlayerState()}${r.err ? ' · 오류 ' + r.err : ''}`;
   if (raw >= st.end - st.start - 0.15) { pvPlayer.pauseVideo(); pvCm.stop(); pvPlaying = false; clearInterval(pvTimer); pvTimer = null; }
 }
